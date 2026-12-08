@@ -1,5 +1,5 @@
 /// ============================================================================
-/// APP FOOTER SECTION (Bottom Navigation Bar)
+/// APP FOOTER SECTION (Astryx-Styled Bottom Navigation Bar)
 /// ============================================================================
 /// You can manually change, reorder, or customize the footer items, icons,
 /// and labels in this file.
@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flowra/design_system/astryx.dart';
 
 /// Item model representing a single tab item in the app footer.
 class FooterNavItem {
@@ -23,7 +24,7 @@ class FooterNavItem {
   });
 }
 
-/// The customizable Footer widget shown at the bottom of the main application shell.
+/// Astryx-styled Footer widget with hairline top border and smooth active indicator pill.
 class AppFooter extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
@@ -39,7 +40,7 @@ class AppFooter extends StatelessWidget {
   // ──────────────────────────────────────────────────────────────────────────
   static const List<FooterNavItem> items = [
     FooterNavItem(
-      icon: Icons.home_rounded,
+      icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
       label: 'Home',
       tooltip: 'Home Dashboard',
@@ -73,20 +74,74 @@ class AppFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BottomNavigationBar(
-      type: BottomNavigationBarType.fixed,
-      currentIndex: currentIndex,
-      onTap: onTabSelected,
-      items: items
-          .map(
-            (item) => BottomNavigationBarItem(
-              icon: Icon(item.icon),
-              activeIcon: Icon(item.activeIcon),
-              label: item.label,
-              tooltip: item.tooltip ?? item.label,
-            ),
-          )
-          .toList(),
+    final ax = AstryxThemeData.of(context);
+    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: ax.bgSurface,
+        border: Border(
+          top: BorderSide(color: ax.border, width: 1.0),
+        ),
+      ),
+      padding: EdgeInsets.only(bottom: bottomPadding, top: 6),
+      child: SizedBox(
+        height: 60,
+        child: Row(
+          children: List.generate(items.length, (index) {
+            final item = items[index];
+            final isSelected = index == currentIndex;
+            final fg = isSelected ? ax.accent : ax.textSecondary;
+
+            return Expanded(
+              child: Tooltip(
+                message: item.tooltip ?? item.label,
+                child: InkWell(
+                  onTap: () => onTabSelected(index),
+                  borderRadius: BorderRadius.circular(AstryxRadius.element),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: AstryxMotion.fast,
+                        curve: AstryxMotion.standard,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isSelected ? 14 : 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ax.accentMuted
+                              : Colors.transparent,
+                          borderRadius:
+                              BorderRadius.circular(AstryxRadius.full),
+                        ),
+                        child: Icon(
+                          isSelected ? item.activeIcon : item.icon,
+                          size: 21,
+                          color: fg,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: fg,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
     );
   }
 }

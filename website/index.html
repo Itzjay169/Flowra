@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-astryx-preset="indigo">
 
 <head>
   <meta charset="UTF-8">
@@ -11,7 +11,7 @@
     content="Flowra is a 100% offline-first Android planner and expense tracker. Zero cloud, zero ads, complete privacy. Download the latest APK safely.">
   <meta name="keywords"
     content="Flowra, offline planner, expense tracker, student timetable, exact alarm reminder, pomodoro timer, privacy android app, budget tracker">
-  <meta name="author" content="Vexora Technology • Developed by Jay">
+  <meta name="author" content="Vexora Technology">
   <link rel="canonical" href="https://itzjay169.github.io/Flowra/">
 
   <!-- Open Graph / Facebook -->
@@ -33,11 +33,11 @@
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
 
-  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <!-- Google Fonts: Figtree, DM Sans, Outfit & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@600;700;800&display=swap"
     rel="stylesheet">
 
   <!-- Stylesheet -->
@@ -117,7 +117,7 @@
               <strong id="heroVersionLabel">Download v1.2.0 (APK)</strong>
             </span>
             <span class="btn-sub-label">
-              <span id="heroSizeLabel">62.5 MB</span> • <span id="heroDateLabel">Direct Download • Android 6.0+</span>
+              <span id="heroSizeLabel">61.8 MB</span> • <span id="heroDateLabel">Direct Download • Android 8.0+</span>
             </span>
           </a>
           <a href="#versions" class="btn btn-outline">
@@ -216,6 +216,16 @@
               device with clean one-tap CSV export whenever you need it.
             </p>
           </div>
+
+          <!-- Feature 8 -->
+          <div class="feature-card">
+            <div class="feature-icon-wrap">🎨</div>
+            <h3 class="feature-title">Astryx Multi-Theme Engine</h3>
+            <p class="feature-desc">
+              5 curated OKLCH-calibrated palettes (Flowra Indigo, Neutral, Matcha, Stone, Butter) across light & dark
+              modes with crisp bezel surfaces and reduced-motion ergonomics.
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -226,47 +236,119 @@
     <section class="section" id="screenshots">
       <div class="container">
         <div class="section-header">
-          <span class="section-tag">User Experience</span>
-          <h2 class="section-title">Designed with Care & Precision</h2>
-          <p class="section-subtitle">Experience a clean, responsive Material 3 interface with deep indigo tones
-            tailored for both day and night use.</p>
+          <span class="section-tag">Astryx Design System</span>
+          <h2 class="section-title">Precision Surfaces & Interactive Previews</h2>
+          <p class="section-subtitle">Preview Flowra's five in-app Astryx palettes live across Figma-bezel dark surfaces,
+            crisp light hairlines, and Figtree typography.</p>
+        </div>
+
+        <!-- Interactive Astryx Palette Switcher -->
+        <div class="astryx-palette-bar" role="group" aria-label="Preview Astryx App Theme Palette">
+          <button type="button" class="astryx-preset-btn active" data-preset-btn="indigo" aria-pressed="true">
+            <span class="swatch-dot" style="background: #4F46E5;"></span>
+            <span>Flowra Indigo</span>
+          </button>
+          <button type="button" class="astryx-preset-btn" data-preset-btn="neutral" aria-pressed="false">
+            <span class="swatch-dot" style="background: #2563EB;"></span>
+            <span>Astryx Neutral</span>
+          </button>
+          <button type="button" class="astryx-preset-btn" data-preset-btn="matcha" aria-pressed="false">
+            <span class="swatch-dot" style="background: #2F6B48;"></span>
+            <span>Astryx Matcha</span>
+          </button>
+          <button type="button" class="astryx-preset-btn" data-preset-btn="stone" aria-pressed="false">
+            <span class="swatch-dot" style="background: #475569;"></span>
+            <span>Astryx Stone</span>
+          </button>
+          <button type="button" class="astryx-preset-btn" data-preset-btn="butter" aria-pressed="false">
+            <span class="swatch-dot" style="background: #D97706;"></span>
+            <span>Astryx Butter</span>
+          </button>
         </div>
 
         <div class="showcase-container">
           <div class="showcase-item">
             <div class="mockup-frame">
-              <div class="screen-icon">📊</div>
-              <span class="screen-tag">Dashboard</span>
+              <span class="ax-mini-badge"><span class="ax-mini-dot"></span> OFFLINE • READY</span>
+              <div class="ax-mini-banner">
+                <span>🛡️</span>
+                <span>Study Lock • Self-Discipline Active</span>
+              </div>
+              <div class="ax-mini-card">
+                <div style="font-size: 0.72rem; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.5px;">Next Session</div>
+                <div style="font-size: 0.92rem; font-weight: 700; margin: 2px 0;">Data Structures • 45m</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">16:30 – 17:15 • High Priority</div>
+              </div>
             </div>
             <h4>Home Dashboard</h4>
-            <p>Today's focus countdown, upcoming routines, and quick expense stats.</p>
+            <p>Editorial greetings, study shield status dots, and prioritized upcoming tasks.</p>
           </div>
 
           <div class="showcase-item">
             <div class="mockup-frame">
-              <div class="screen-icon">🗓️</div>
-              <span class="screen-tag">Routine Planner</span>
+              <div class="ax-mini-segments" role="group" aria-label="Preview Timetable View">
+                <button type="button" class="ax-mini-seg active" style="border:none; cursor:pointer;">Day</button>
+                <button type="button" class="ax-mini-seg" style="border:none; cursor:pointer; background:transparent;">Week</button>
+                <button type="button" class="ax-mini-seg" style="border:none; cursor:pointer; background:transparent;">All</button>
+              </div>
+              <div class="ax-mini-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span style="font-size:0.84rem; font-weight:700;">Physics Lab Prep</span>
+                  <span class="ax-mini-badge" style="padding:2px 8px;">DONE</span>
+                </div>
+                <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">08:30 AM • Exact Alarm Set</div>
+              </div>
+              <div class="ax-mini-card" style="opacity: 0.85;">
+                <div style="font-size:0.84rem; font-weight:700;">DBMS Revision</div>
+                <div style="font-size:0.74rem; color:var(--text-muted); margin-top:4px;">05:00 PM • Study Lock Armed</div>
+              </div>
             </div>
             <h4>Timetable & Planner</h4>
-            <p>Weekly timeline navigation with subject filter chips and collision detection.</p>
+            <p>Segmented controls, horizontal week strips, and collision-safe task cards.</p>
           </div>
 
           <div class="showcase-item">
-            <div class="mockup-frame">
-              <div class="screen-icon">⏱️</div>
-              <span class="screen-tag">Deep Study</span>
+            <div class="mockup-frame" style="align-items: center;">
+              <span class="ax-mini-badge"><span class="ax-mini-dot"></span> FOCUSING</span>
+              <div class="ax-mini-card" style="text-align: center; width: 100%; padding: 18px 12px;">
+                <div style="font-family: var(--font-mono); font-size: 1.75rem; font-weight: 800; color: var(--primary-light);">24:18</div>
+                <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">Pomodoro Deep Work • 25m</div>
+              </div>
+              <div class="ax-mini-segments" style="width: 100%;" role="group" aria-label="Preview Timer Durations">
+                <button type="button" class="ax-mini-seg active" style="border:none; cursor:pointer;">25m</button>
+                <button type="button" class="ax-mini-seg" style="border:none; cursor:pointer; background:transparent;">45m</button>
+                <button type="button" class="ax-mini-seg" style="border:none; cursor:pointer; background:transparent;">60m</button>
+              </div>
             </div>
             <h4>Pomodoro Focus Mode</h4>
-            <p>Minimalist countdown timer with motivational student prompts.</p>
+            <p>Clean countdown dial with adaptive duration presets and haptic completion rewards.</p>
           </div>
 
           <div class="showcase-item">
             <div class="mockup-frame">
-              <div class="screen-icon">💳</div>
-              <span class="screen-tag">Budgeting</span>
+              <div class="ax-mini-card">
+                <div class="ax-mini-progress-wrap">
+                  <div class="ax-mini-progress-header">
+                    <span>Monthly Budget</span>
+                    <span style="color: var(--primary-light);">74%</span>
+                  </div>
+                  <div class="ax-mini-progress-track">
+                    <div class="ax-mini-progress-fill" style="width: 74%;"></div>
+                    <div class="ax-mini-progress-mark" title="80% Alert Threshold"></div>
+                  </div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">₹3,700 / ₹5,000 • 80% warning tick</div>
+                </div>
+              </div>
+              <div class="ax-mini-card" style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-size:0.84rem; font-weight:700;">Campus Lunch</div>
+                  <div style="font-size:0.72rem; color:var(--text-muted);">Food • UPI</div>
+                </div>
+                <span style="font-weight:800; color:var(--text-main);">₹140</span>
+              </div>
             </div>
             <h4>Expenses & Budgets</h4>
-            <p>Fast expense entry with category breakdowns and 80% threshold warnings.</p>
+            <p>Segmented spending views with Astryx progress bars and 80% budget threshold markers.</p>
           </div>
         </div>
       </div>
@@ -685,7 +767,7 @@
       <!-- Bottom Bar -->
       <div class="footer-bottom-bar">
         <div>
-          © 2026 Copyright Claimed by Vexora Technology. All rights reserved.
+          © 2026 Vexora Technology. All rights reserved.
         </div>
         <div>
           Made with ❤ in Flutter

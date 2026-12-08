@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/providers/settings_provider.dart';
 import 'package:flowra/services/settings_service.dart';
 import 'package:flowra/utils/constants.dart';
@@ -132,25 +133,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ax = AstryxThemeData.of(context);
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            // Skip button
-            Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: TextButton(
-                  onPressed: _showSetupDialog,
-                  child: Text(
-                    'Skip',
-                    style: TextStyle(
-                      color: Colors.grey[500],
-                      fontWeight: FontWeight.w600,
+            // Skip button + offline privacy badge
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const AstryxBadge(
+                    label: '100% Offline',
+                    tone: AstryxTone.success,
+                    showStatusDot: true,
+                    isCompact: true,
+                  ),
+                  TextButton(
+                    onPressed: _showSetupDialog,
+                    child: Text(
+                      'Skip',
+                      style: TextStyle(
+                        color: ax.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
             // Pages
@@ -162,34 +173,40 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemBuilder: (context, index) {
                   final page = _pages[index];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 36),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
-                          width: 120,
-                          height: 120,
+                          width: 112,
+                          height: 112,
                           decoration: BoxDecoration(
                             color: page.color.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(AstryxRadius.page),
+                            border: Border.all(
+                              color: page.color.withValues(alpha: 0.25),
+                              width: 1.5,
+                            ),
                           ),
-                          child: Icon(page.icon, size: 56, color: page.color),
+                          child: Icon(page.icon, size: 52, color: page.color),
                         ),
-                        const SizedBox(height: 40),
+                        const SizedBox(height: 36),
                         Text(
                           page.title,
-                          style: const TextStyle(
-                            fontSize: 26,
+                          style: TextStyle(
+                            fontSize: 25,
                             fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            color: ax.textPrimary,
                           ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         Text(
                           page.subtitle,
                           style: TextStyle(
                             fontSize: 15,
-                            color: Colors.grey[500],
+                            color: ax.textSecondary,
                             height: 1.5,
                           ),
                           textAlign: TextAlign.center,
@@ -206,33 +223,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // Dots
                   Row(
                     children: List.generate(_pages.length, (i) {
                       return AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
+                        duration: AstryxMotion.medium,
+                        curve: AstryxMotion.standard,
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         width: _currentPage == i ? 24 : 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: _currentPage == i
-                              ? AppTheme.primaryIndigo
-                              : Colors.grey[300],
+                          color: _currentPage == i ? ax.accent : ax.track,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       );
                     }),
                   ),
-                  // Next / Get Started
                   FloatingActionButton(
                     onPressed: _nextPage,
-                    backgroundColor: AppTheme.primaryIndigo,
+                    backgroundColor: ax.accent,
+                    foregroundColor: ax.onAccent,
                     child: Icon(
                       _currentPage == _pages.length - 1
                           ? Icons.check_rounded
                           : Icons.arrow_forward_rounded,
-                      color: Colors.white,
-                      size: 28,
+                      size: 26,
                     ),
                   ),
                 ],

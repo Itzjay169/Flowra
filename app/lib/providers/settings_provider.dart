@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flowra/design_system/astryx_tokens.dart';
 import 'package:flowra/services/settings_service.dart';
 import 'package:flowra/services/notification_service.dart';
 import 'package:flowra/utils/constants.dart';
@@ -11,6 +12,7 @@ class SettingsProvider extends ChangeNotifier {
   final NotificationService _notifService = NotificationService();
 
   ThemeMode _themeMode = ThemeMode.system;
+  AstryxThemePreset _astryxPreset = AstryxThemePreset.indigo;
   String _currencySymbol = '₹';
   String _currencyCode = 'INR';
   double _monthlyBudget = 0;
@@ -23,6 +25,7 @@ class SettingsProvider extends ChangeNotifier {
   String _userRole = AppConstants.roleStudent;
 
   ThemeMode get themeMode => _themeMode;
+  AstryxThemePreset get astryxPreset => _astryxPreset;
   String get currencySymbol => _currencySymbol;
   String get currencyCode => _currencyCode;
   double get monthlyBudget => _monthlyBudget;
@@ -36,6 +39,7 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> loadSettings() async {
     _themeMode = _settings.themeMode;
+    _astryxPreset = _settings.astryxPreset;
     _currencySymbol = _settings.currencySymbol;
     _currencyCode = _settings.currencyCode;
     _monthlyBudget = _settings.monthlyBudget;
@@ -59,6 +63,12 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     _themeMode = mode;
     await _settings.setThemeMode(mode);
+    notifyListeners();
+  }
+
+  Future<void> setAstryxPreset(AstryxThemePreset preset) async {
+    _astryxPreset = preset;
+    await _settings.setAstryxPreset(preset);
     notifyListeners();
   }
 

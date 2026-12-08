@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/models/task.dart';
 import 'package:flowra/providers/settings_provider.dart';
 import 'package:flowra/providers/task_provider.dart';
@@ -286,53 +287,51 @@ class _AddEditTaskScreenState extends State<AddEditTaskScreen> {
 
             // Study Lock distraction blocker toggle
             if (AppConstants.studyLockSubjects.contains(_subject)) ...[
-              Card(
-                margin: EdgeInsets.zero,
-                elevation: 0,
-                color: _enableStudyLock
-                    ? AppTheme.primaryIndigo.withAlpha(25)
-                    : Theme.of(context).cardColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(
-                    color: _enableStudyLock
-                        ? AppTheme.primaryIndigo.withAlpha(120)
-                        : Theme.of(context).dividerColor.withAlpha(70),
-                  ),
-                ),
-                child: SwitchListTile.adaptive(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  secondary: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: _enableStudyLock
-                          ? AppTheme.primaryIndigo.withAlpha(40)
-                          : Colors.grey.withAlpha(30),
-                      borderRadius: BorderRadius.circular(10),
+              Builder(
+                builder: (context) {
+                  final ax = AstryxThemeData.of(context);
+                  return AstryxCard(
+                    variant: _enableStudyLock
+                        ? AstryxCardVariant.tinted
+                        : AstryxCardVariant.defaultCard,
+                    tone: AstryxTone.accent,
+                    padding: EdgeInsets.zero,
+                    child: SwitchListTile.adaptive(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      secondary: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: _enableStudyLock
+                              ? ax.accentMuted
+                              : ax.neutralFill,
+                          borderRadius:
+                              BorderRadius.circular(AstryxRadius.element),
+                        ),
+                        child: Icon(
+                          Icons.lock_clock_rounded,
+                          color: _enableStudyLock ? ax.accent : ax.iconSecondary,
+                          size: 21,
+                        ),
+                      ),
+                      title: const Text(
+                        'Enable Study Lock when task starts',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      subtitle: Text(
+                        'Blocks distracting apps with full-screen focus shield',
+                        style: TextStyle(fontSize: 12, color: ax.textSecondary),
+                      ),
+                      value: _enableStudyLock,
+                      onChanged: (v) => setState(() => _enableStudyLock = v),
                     ),
-                    child: Icon(
-                      Icons.lock_clock_rounded,
-                      color: _enableStudyLock
-                          ? AppTheme.primaryIndigo
-                          : Colors.grey,
-                      size: 22,
-                    ),
-                  ),
-                  title: const Text(
-                    'Enable Study Lock when task starts',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                  subtitle: const Text(
-                    'Blocks distracting apps with full-screen focus shield',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  value: _enableStudyLock,
-                  onChanged: (v) => setState(() => _enableStudyLock = v),
-                ),
+                  );
+                },
               ),
               const SizedBox(height: 16),
             ],

@@ -1,13 +1,14 @@
-/// Study Lock — Distraction Blocker screen.
-/// Manages master toggle, active lock status, permission cards,
-/// blocked apps list with search, installed apps picker, and session history.
+/// Study Lock — Distraction Blocker screen styled with Astryx components.
+/// Manages master toggle, active lock status, restricted settings guidance,
+/// permission cards, blocked apps list with search, and session history.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/providers/study_lock_provider.dart';
-import 'package:flowra/utils/theme.dart';
+import 'package:flowra/widgets/common_widgets.dart';
 
 class StudyLockScreen extends StatefulWidget {
   const StudyLockScreen({super.key});
@@ -19,6 +20,7 @@ class StudyLockScreen extends StatefulWidget {
 class _StudyLockScreenState extends State<StudyLockScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
+  int _activeTab = 0;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -27,6 +29,11 @@ class _StudyLockScreenState extends State<StudyLockScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging && _activeTab != _tabController.index) {
+        setState(() => _activeTab = _tabController.index);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final p = context.read<StudyLockProvider>();
       p.checkPermissions();
@@ -55,12 +62,13 @@ class _StudyLockScreenState extends State<StudyLockScreen>
   @override
   Widget build(BuildContext context) {
     final lock = context.watch<StudyLockProvider>();
+    final ax = AstryxThemeData.of(context);
 
     return Scaffold(
       appBar: AppBar(
         title: const Row(
           children: [
-            Icon(Icons.lock_clock_rounded, size: 24),
+            Icon(Icons.lock_clock_rounded, size: 22),
             SizedBox(width: 8),
             Text('Study Lock'),
           ],
@@ -77,22 +85,48 @@ class _StudyLockScreenState extends State<StudyLockScreen>
             },
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: AppTheme.primaryIndigo,
-          tabs: const [
-            Tab(icon: Icon(Icons.dashboard_rounded), text: 'Status'),
-            Tab(icon: Icon(Icons.block_rounded), text: 'Blocked Apps'),
-            Tab(icon: Icon(Icons.history_rounded), text: 'History'),
-          ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AstryxSpacing.base,
+              0,
+              AstryxSpacing.base,
+              AstryxSpacing.sm,
+            ),
+            child: AstryxSegmentedControl<int>(
+              value: _activeTab,
+              onChanged: (idx) {
+                setState(() => _activeTab = idx);
+                _tabController.animateTo(idx);
+              },
+              segments: const [
+                AstryxSegment(
+                  value: 0,
+                  label: 'Status',
+                  icon: Icons.dashboard_rounded,
+                ),
+                AstryxSegment(
+                  value: 1,
+                  label: 'Blocked',
+                  icon: Icons.block_rounded,
+                ),
+                AstryxSegment(
+                  value: 2,
+                  label: 'History',
+                  icon: Icons.history_rounded,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildStatusTab(context, lock),
-          _buildBlockedAppsTab(context, lock),
-          _buildHistoryTab(context, lock),
+          _buildStatusTab(context, lock, ax),
+          _buildBlockedAppsTab(context, lock, ax),
+          _buildHistoryTab(context, lock, ax),
         ],
       ),
       floatingActionButton: !lock.isLockActive && lock.masterEnabled
@@ -100,8 +134,6 @@ class _StudyLockScreenState extends State<StudyLockScreen>
               onPressed: () => _showStartLockDialog(context, lock),
               icon: const Icon(Icons.play_arrow_rounded),
               label: const Text('Start Study Lock'),
-              backgroundColor: AppTheme.primaryIndigo,
-              foregroundColor: Colors.white,
             )
           : null,
     );
@@ -109,289 +141,213 @@ class _StudyLockScreenState extends State<StudyLockScreen>
 
   // ─── Status & Active Session Tab ──────────────────────────────────────
 
-  Widget _buildStatusTab(BuildContext context, StudyLockProvider lock) {
+  Widget _buildStatusTab(
+    BuildContext context,
+    StudyLockProvider lock,
+    AstryxThemeData ax,
+  ) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(
+        AstryxSpacing.base,
+        AstryxSpacing.sm,
+        AstryxSpacing.base,
+        100,
+      ),
       children: [
-        // 1. Master Toggle Card
-        _buildMasterToggleCard(context, lock),
-        const SizedBox(height: 12),
+        _buildMasterToggleCard(context, lock, ax),
+        const SizedBox(height: AstryxSpacing.md),
 
-        // 2. Current Mode Banner
-        _buildEnforcementModeBanner(context, lock),
-        const SizedBox(height: 16),
+        _buildEnforcementModeBanner(lock),
+        const SizedBox(height: AstryxSpacing.md),
 
-        // 3. Active Session Card (if running)
         if (lock.isLockActive) ...[
-          _buildActiveLockCard(context, lock),
-          const SizedBox(height: 16),
+          _buildActiveLockCard(context, lock, ax),
+          const SizedBox(height: AstryxSpacing.md),
         ],
 
-        // 4. Android 13+ Restricted Settings Guidance
         if (!lock.isFullBlockerReady) ...[
-          _buildRestrictedSettingsGuidance(context, lock),
-          const SizedBox(height: 16),
+          _buildRestrictedSettingsGuidance(context, lock, ax),
+          const SizedBox(height: AstryxSpacing.md),
         ],
 
-        // 5. Privacy Guarantee Banner
-        _buildPrivacyBanner(context),
-        const SizedBox(height: 16),
+        _buildPrivacyBanner(),
+        const SizedBox(height: AstryxSpacing.md),
 
-        // 6. Permissions Status Cards
-        _buildPermissionsSection(context, lock),
-        const SizedBox(height: 32),
+        _buildPermissionsSection(context, lock, ax),
       ],
     );
   }
 
-  Widget _buildEnforcementModeBanner(
-      BuildContext context, StudyLockProvider lock) {
+  Widget _buildEnforcementModeBanner(StudyLockProvider lock) {
     final isFull = lock.isFullBlockerReady;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isFull
-            ? AppTheme.successGreen.withAlpha(20)
-            : AppTheme.primaryIndigo.withAlpha(20),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isFull
-              ? AppTheme.successGreen.withAlpha(80)
-              : AppTheme.primaryIndigo.withAlpha(80),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            isFull ? Icons.verified_user_rounded : Icons.timer_outlined,
-            color: isFull ? AppTheme.successGreen : AppTheme.primaryIndigo,
-            size: 22,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isFull
-                      ? 'Full Distraction Blocker Mode'
-                      : 'Self-Discipline / Focus Timer Mode',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color:
-                        isFull ? AppTheme.successGreen : AppTheme.primaryIndigo,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  isFull
-                      ? 'Active & Guarding: Distracting apps on your blocked list will be prevented from opening.'
-                      : 'Focus timer, statistics, and reminders work offline. Sideloaded APK protections restrict automatic app blocking until granted below.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: Theme.of(context).textTheme.bodySmall?.color,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return AstryxBanner(
+      tone: isFull ? AstryxTone.success : AstryxTone.accent,
+      icon: isFull ? Icons.verified_user_rounded : Icons.timer_outlined,
+      title: isFull
+          ? 'Full Distraction Blocker Mode'
+          : 'Self-Discipline / Focus Timer Mode',
+      description: isFull
+          ? 'Active & Guarding: Distracting apps on your blocked list will be prevented from opening.'
+          : 'Focus timer, statistics, and reminders work offline. Sideloaded APK protections restrict automatic app blocking until granted below.',
     );
   }
 
   Widget _buildRestrictedSettingsGuidance(
-      BuildContext context, StudyLockProvider lock) {
-    return Card(
-      elevation: 0,
-      color: Colors.amber.withAlpha(20),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: Colors.amber.withAlpha(80)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    BuildContext context,
+    StudyLockProvider lock,
+    AstryxThemeData ax,
+  ) {
+    final warningColors = ax.tone(AstryxTone.warning);
+
+    return AstryxBanner(
+      tone: AstryxTone.warning,
+      icon: Icons.security_update_warning_rounded,
+      title: 'Seeing "App was denied access"?',
+      description:
+          'Android 13+ locks Usage Access & Accessibility on sideloaded APKs by default. Tap below for safe setup steps, or keep using Self-Discipline Mode.',
+      isCollapsible: true,
+      initiallyExpanded: true,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'How to allow access on Android 13+:',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: ax.textPrimary,
+            ),
+          ),
+          const SizedBox(height: AstryxSpacing.sm),
+          const _StepGuideRow(
+            step: '1',
+            text: 'Tap the "Open Flowra App Info" button below.',
+          ),
+          const _StepGuideRow(
+            step: '2',
+            text: 'In the top-right corner, tap the 3 dots (⋮) menu.',
+          ),
+          const _StepGuideRow(
+            step: '3',
+            text:
+                'Select "Allow restricted settings" and authenticate with your PIN/fingerprint.',
+          ),
+          const _StepGuideRow(
+            step: '4',
+            text:
+                'Return here and toggle "Usage Access" or "Accessibility" on.',
+          ),
+          const SizedBox(height: AstryxSpacing.sm + 2),
+          AstryxCard(
+            variant: AstryxCardVariant.muted,
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withAlpha(40),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.security_update_warning_rounded,
-                    color: Colors.amber,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
+                Icon(Icons.info_outline_rounded,
+                    size: 16, color: warningColors.icon),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    'Seeing "App was denied access"?',
+                    'Manufacturer Note: Grant access only if you trust Flowra. If your phone manufacturer hides the 3 dots, you can continue using Flowra in Self-Discipline Mode without blocking.',
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 11.5,
+                      color: ax.textSecondary,
+                      height: 1.35,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            const Text(
-              'On Android 13 and newer, Android locks sensitive permissions (Usage Access & Accessibility) for apps installed outside the Google Play Store under "Restricted Settings". This is normal Android OS security protection.',
-              style: TextStyle(fontSize: 12, height: 1.35),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'How to allow access on Android 13+:',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            const _StepGuideRow(
-              step: '1',
-              text: 'Tap the "Open Flowra App Info" button below.',
-            ),
-            const _StepGuideRow(
-              step: '2',
-              text: 'In the top-right corner, tap the 3 dots (⋮) menu.',
-            ),
-            const _StepGuideRow(
-              step: '3',
-              text:
-                  'Select "Allow restricted settings" and authenticate with your PIN/fingerprint.',
-            ),
-            const _StepGuideRow(
-              step: '4',
-              text:
-                  'Return here and toggle "Usage Access" or "Accessibility" on.',
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.black.withAlpha(25),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline_rounded,
-                      size: 16, color: Colors.amber),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Manufacturer Note: Grant access only if you trust Flowra. If your phone manufacturer hides the 3 dots, you can continue using Flowra in Self-Discipline Mode without blocking.',
-                      style: TextStyle(fontSize: 11, height: 1.3),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => lock.openAppInfoSettings(),
-                icon: const Icon(Icons.settings_applications_rounded, size: 18),
-                label: const Text('Open Flowra App Info (Allow Settings)'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber[800],
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: AstryxSpacing.md),
+          AstryxButton(
+            label: 'Open Flowra App Info',
+            icon: Icons.settings_applications_rounded,
+            isFullWidth: true,
+            customColor: warningColors.solid,
+            onPressed: () => lock.openAppInfoSettings(),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildMasterToggleCard(
-      BuildContext context, StudyLockProvider lock) {
-    return Card(
-      elevation: 0,
-      color: lock.masterEnabled
-          ? AppTheme.primaryIndigo.withAlpha(20)
-          : Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: lock.masterEnabled
-              ? AppTheme.primaryIndigo.withAlpha(100)
-              : Theme.of(context).dividerColor.withAlpha(50),
-        ),
+    BuildContext context,
+    StudyLockProvider lock,
+    AstryxThemeData ax,
+  ) {
+    final tc = ax.tone(lock.masterEnabled ? AstryxTone.accent : AstryxTone.neutral);
+
+    return AstryxCard(
+      variant: lock.masterEnabled
+          ? AstryxCardVariant.tinted
+          : AstryxCardVariant.defaultCard,
+      tone: AstryxTone.accent,
+      elevation: AstryxElevation.low,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.md,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: lock.masterEnabled
-                    ? AppTheme.primaryIndigo
-                    : Colors.grey.withAlpha(50),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                lock.masterEnabled
-                    ? Icons.shield_rounded
-                    : Icons.shield_outlined,
-                color: Colors.white,
-                size: 26,
-              ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: lock.masterEnabled ? ax.accent : ax.neutralFill,
+              borderRadius: BorderRadius.circular(AstryxRadius.element),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Study Lock Shield',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+            child: Icon(
+              lock.masterEnabled
+                  ? Icons.shield_rounded
+                  : Icons.shield_outlined,
+              color: lock.masterEnabled ? ax.onAccent : ax.iconSecondary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: AstryxSpacing.md + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Study Lock Shield',
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: ax.textPrimary,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    lock.masterEnabled
-                        ? 'Active — Distraction blocker ready'
-                        : 'Disabled — Tasks will not block apps',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: lock.masterEnabled
-                          ? AppTheme.primaryIndigo
-                          : Colors.grey,
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  lock.masterEnabled
+                      ? 'Active — Distraction blocker ready'
+                      : 'Disabled — Tasks will not block apps',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: lock.masterEnabled ? tc.text : ax.textSecondary,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Switch.adaptive(
-              value: lock.masterEnabled,
-              onChanged: (val) => lock.setMasterEnabled(val),
-              activeThumbColor: AppTheme.primaryIndigo,
-            ),
-          ],
-        ),
+          ),
+          Switch.adaptive(
+            value: lock.masterEnabled,
+            onChanged: (val) => lock.setMasterEnabled(val),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildActiveLockCard(
-      BuildContext context, StudyLockProvider lock) {
+    BuildContext context,
+    StudyLockProvider lock,
+    AstryxThemeData ax,
+  ) {
     final minutes = lock.remainingSeconds ~/ 60;
     final seconds = lock.remainingSeconds % 60;
     final timeStr =
@@ -401,290 +357,200 @@ class _StudyLockScreenState extends State<StudyLockScreen>
             .clamp(0.0, 1.0)
         : 0.0;
 
-    return Card(
-      elevation: 4,
-      shadowColor: AppTheme.primaryIndigo.withAlpha(80),
-      color: const Color(0xFF1E1B4B),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: lock.isFullBlockerReady
-                            ? AppTheme.successGreen
-                            : AppTheme.warningOrange,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      lock.isFullBlockerReady
-                          ? 'STUDY LOCK ACTIVE (BLOCKING)'
-                          : 'FOCUS TIMER ACTIVE (SELF-DISCIPLINE)',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFA5B4FC),
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF312E81),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${lock.durationMinutes}m Session',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              lock.currentTaskTitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+    return AstryxCard(
+      variant: AstryxCardVariant.tinted,
+      tone: AstryxTone.purple,
+      elevation: AstryxElevation.high,
+      padding: const EdgeInsets.all(AstryxSpacing.xl),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              AstryxBadge(
+                label: lock.isFullBlockerReady
+                    ? 'BLOCKING ACTIVE'
+                    : 'SELF-DISCIPLINE',
+                tone: lock.isFullBlockerReady
+                    ? AstryxTone.success
+                    : AstryxTone.warning,
+                showStatusDot: true,
+                isPulsing: true,
+                isCompact: true,
               ),
-            ),
-            const SizedBox(height: 24),
-            // Circular Countdown Timer
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox(
-                  width: 160,
-                  height: 160,
-                  child: CircularProgressIndicator(
-                    value: progress,
-                    strokeWidth: 10,
-                    backgroundColor: const Color(0xFF312E81),
-                    valueColor:
-                        const AlwaysStoppedAnimation(Color(0xFF818CF8)),
-                  ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      timeStr,
-                      style: const TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'monospace',
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'REMAINING',
-                      style: TextStyle(
-                        fontSize: 11,
-                        letterSpacing: 1.2,
-                        color: Color(0xFF94A3B8),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            // Attempts badge
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF451A03),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                    color: const Color(0xFFF59E0B).withAlpha(120)),
+              AstryxBadge(
+                label: '${lock.durationMinutes}m Session',
+                tone: AstryxTone.neutral,
+                isCompact: true,
               ),
-              child: Row(
+            ],
+          ),
+          const SizedBox(height: AstryxSpacing.base),
+          Text(
+            lock.currentTaskTitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: ax.textPrimary,
+            ),
+          ),
+          const SizedBox(height: AstryxSpacing.xl),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: 156,
+                height: 156,
+                child: CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 9,
+                  backgroundColor: ax.track,
+                  valueColor: AlwaysStoppedAnimation(ax.accent),
+                ),
+              ),
+              Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.shield_outlined,
-                      size: 16, color: Color(0xFFF59E0B)),
-                  const SizedBox(width: 6),
                   Text(
-                    lock.isFullBlockerReady
-                        ? 'Blocked App Attempts: ${lock.blockedAttemptsCount}'
-                        : 'Self-Discipline Mode: Distraction tracking active',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFFFCD34D),
+                    timeStr,
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      color: ax.textPrimary,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'REMAINING',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                      color: ax.textSecondary,
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
-            // End Session Early Button
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _confirmEndSessionEarly(context, lock),
-                icon: const Icon(Icons.stop_circle_outlined, size: 18),
-                label: const Text('End Study Session Early'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFCA5A5),
-                  side: const BorderSide(color: Color(0xFFEF4444)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: AstryxSpacing.lg),
+          AstryxBadge(
+            label: lock.isFullBlockerReady
+                ? 'Blocked App Attempts: ${lock.blockedAttemptsCount}'
+                : 'Self-Discipline Mode: Focus timer active',
+            tone: AstryxTone.warning,
+            icon: Icons.shield_outlined,
+          ),
+          const SizedBox(height: AstryxSpacing.lg),
+          AstryxButton(
+            label: 'End Study Session Early',
+            icon: Icons.stop_circle_outlined,
+            variant: AstryxButtonVariant.destructive,
+            isFullWidth: true,
+            onPressed: () => _confirmEndSessionEarly(context, lock),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildPrivacyBanner(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: Colors.teal.withAlpha(20),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.teal.withAlpha(70)),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.privacy_tip_rounded, color: Colors.teal, size: 22),
-            SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '100% Offline & Private',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: Colors.teal,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Study Lock works completely on your device. It never reads your messages, browsing history, passwords, or personal app data.',
-                    style: TextStyle(fontSize: 12, height: 1.3),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+  Widget _buildPrivacyBanner() {
+    return const AstryxBanner(
+      tone: AstryxTone.teal,
+      icon: Icons.privacy_tip_rounded,
+      title: '100% Offline & Private',
+      description:
+          'Study Lock works completely on your device. It never reads your messages, browsing history, passwords, or personal app data.',
     );
   }
 
   Widget _buildPermissionsSection(
-      BuildContext context, StudyLockProvider lock) {
+    BuildContext context,
+    StudyLockProvider lock,
+    AstryxThemeData ax,
+  ) {
     final perms = lock.permissions;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Permission Health Status',
           style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
+            color: ax.textPrimary,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 3),
         Text(
-          'Ensure the following permissions are granted for reliable blocker performance:',
-          style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+          'Ensure permissions are granted for reliable distraction blocking:',
+          style: TextStyle(fontSize: 12.5, color: ax.textSecondary),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AstryxSpacing.md),
 
-        // Notifications
-        _PermissionCard(
-          title: 'Notifications',
-          subtitle:
-              'Alerts you when scheduled sessions begin & displays countdown in status bar',
-          isGranted: perms['notification'] == true,
-          onTap: () => lock.requestPermission('notification'),
-          icon: Icons.notifications_active_rounded,
-        ),
-
-        // Exact Alarm
-        _PermissionCard(
-          title: 'Exact Alarms',
-          subtitle:
-              'Required on Android 12+ to ring study prompts at the exact scheduled minute',
-          isGranted: perms['exactAlarm'] == true,
-          onTap: () => lock.requestPermission('exactAlarm'),
-          icon: Icons.alarm_rounded,
-        ),
-
-        // Usage Access
-        _PermissionCard(
-          title: 'Usage Access (Primary Detector)',
-          subtitle:
-              'Detects when blocked apps are opened. On Android 13+, sideloaded APKs require unlocking in App Info > 3 dots > Allow restricted settings first.',
-          isGranted: perms['usageAccess'] == true,
-          onTap: () => lock.requestPermission('usageAccess'),
-          icon: Icons.data_usage_rounded,
-        ),
-
-        // Accessibility Service
-        _PermissionCard(
-          title: 'Accessibility Service (Fast Redirection)',
-          subtitle:
-              'Optional detector for instant (<50ms) bounce-back to Flowra. Sideloaded APKs require App Info > Allow restricted settings on Android 13+.',
-          isGranted: perms['accessibility'] == true,
-          onTap: () => lock.requestPermission('accessibility'),
-          icon: Icons.accessibility_new_rounded,
-        ),
-
-        // Overlay Permission
-        _PermissionCard(
-          title: 'Display Over Other Apps',
-          subtitle:
-              'Presents the full-screen "Focus Mode Active" overlay over blocked apps',
-          isGranted: perms['overlay'] == true,
-          onTap: () => lock.requestPermission('overlay'),
-          icon: Icons.layers_rounded,
-        ),
-
-        // Battery Optimization
-        _PermissionCard(
-          title: 'Battery Optimization Exemption',
-          subtitle:
-              'Prevents system battery saver from terminating the offline session monitor in background',
-          isGranted: perms['batteryOptimization'] == true,
-          onTap: () => lock.requestPermission('batteryOptimization'),
-          icon: Icons.battery_charging_full_rounded,
+        AstryxCard(
+          padding: EdgeInsets.zero,
+          elevation: AstryxElevation.low,
+          child: Column(
+            children: [
+              _PermissionRow(
+                title: 'Notifications',
+                subtitle:
+                    'Alerts you when scheduled sessions begin & displays countdown',
+                isGranted: perms['notification'] == true,
+                onTap: () => lock.requestPermission('notification'),
+                icon: Icons.notifications_active_rounded,
+              ),
+              const AstryxDivider(indent: 62),
+              _PermissionRow(
+                title: 'Exact Alarms',
+                subtitle:
+                    'Required on Android 12+ to trigger prompts at exact minutes',
+                isGranted: perms['exactAlarm'] == true,
+                onTap: () => lock.requestPermission('exactAlarm'),
+                icon: Icons.alarm_rounded,
+              ),
+              const AstryxDivider(indent: 62),
+              _PermissionRow(
+                title: 'Usage Access (Primary Detector)',
+                subtitle:
+                    'Detects blocked apps. Android 13+ sideloaded APKs require App Info > Allow restricted settings.',
+                isGranted: perms['usageAccess'] == true,
+                onTap: () => lock.requestPermission('usageAccess'),
+                icon: Icons.data_usage_rounded,
+              ),
+              const AstryxDivider(indent: 62),
+              _PermissionRow(
+                title: 'Accessibility Service (Fast Redirect)',
+                subtitle:
+                    'Optional instant detector. Android 13+ sideloads require Allow restricted settings.',
+                isGranted: perms['accessibility'] == true,
+                onTap: () => lock.requestPermission('accessibility'),
+                icon: Icons.accessibility_new_rounded,
+              ),
+              const AstryxDivider(indent: 62),
+              _PermissionRow(
+                title: 'Display Over Other Apps',
+                subtitle:
+                    'Presents the full-screen focus shield over blocked apps',
+                isGranted: perms['overlay'] == true,
+                onTap: () => lock.requestPermission('overlay'),
+                icon: Icons.layers_rounded,
+              ),
+              const AstryxDivider(indent: 62),
+              _PermissionRow(
+                title: 'Battery Optimization Exemption',
+                subtitle:
+                    'Prevents battery saver from stopping offline session monitoring',
+                isGranted: perms['batteryOptimization'] == true,
+                onTap: () => lock.requestPermission('batteryOptimization'),
+                icon: Icons.battery_charging_full_rounded,
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -692,7 +558,11 @@ class _StudyLockScreenState extends State<StudyLockScreen>
 
   // ─── Blocked Apps Tab ─────────────────────────────────────────────────
 
-  Widget _buildBlockedAppsTab(BuildContext context, StudyLockProvider lock) {
+  Widget _buildBlockedAppsTab(
+    BuildContext context,
+    StudyLockProvider lock,
+    AstryxThemeData ax,
+  ) {
     final filtered = lock.blockedApps.where((app) {
       if (_searchQuery.isEmpty) return true;
       return app.appName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -702,7 +572,7 @@ class _StudyLockScreenState extends State<StudyLockScreen>
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AstryxSpacing.base),
           child: Row(
             children: [
               Expanded(
@@ -722,135 +592,138 @@ class _StudyLockScreenState extends State<StudyLockScreen>
                         : null,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
+                        horizontal: 14, vertical: 11),
                   ),
                   onChanged: (val) => setState(() => _searchQuery = val),
                 ),
               ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
+              const SizedBox(width: AstryxSpacing.sm),
+              AstryxButton(
+                label: 'Add App',
+                icon: Icons.add_rounded,
+                size: AstryxButtonSize.md,
                 onPressed: () => _showAddAppModal(context, lock),
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add App'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryIndigo,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
               ),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: AstryxSpacing.base),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '${lock.activeBlockedApps.length} of ${lock.blockedApps.length} Apps Blocked',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey[400],
-                ),
+              AstryxBadge(
+                label:
+                    '${lock.activeBlockedApps.length} of ${lock.blockedApps.length} blocked',
+                tone: AstryxTone.accent,
+                isCompact: true,
               ),
               Text(
                 'Auto-blocking during sessions',
-                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                style: TextStyle(fontSize: 11.5, color: ax.textSecondary),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AstryxSpacing.sm),
         Expanded(
           child: filtered.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.apps_rounded,
-                          size: 48, color: Colors.grey[600]),
-                      const SizedBox(height: 12),
-                      Text(
-                        _searchQuery.isEmpty
-                            ? 'No blocked apps configured'
-                            : 'No apps match "$_searchQuery"',
-                        style: TextStyle(color: Colors.grey[500]),
-                      ),
-                    ],
-                  ),
+              ? EmptyState(
+                  title: _searchQuery.isEmpty
+                      ? 'No blocked apps configured'
+                      : 'No matching apps',
+                  subtitle: _searchQuery.isEmpty
+                      ? 'Tap Add App to shield distracting applications'
+                      : 'No apps match "$_searchQuery"',
+                  icon: Icons.apps_rounded,
                 )
               : ListView.separated(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.fromLTRB(
+                    AstryxSpacing.base,
+                    AstryxSpacing.xs,
+                    AstryxSpacing.base,
+                    100,
+                  ),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AstryxSpacing.sm),
                   itemBuilder: (ctx, idx) {
                     final app = filtered[idx];
-                    return Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(
-                          color: app.isBlocked
-                              ? AppTheme.primaryIndigo.withAlpha(50)
-                              : Theme.of(context).dividerColor.withAlpha(40),
-                        ),
+                    return AstryxCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AstryxSpacing.md,
+                        vertical: AstryxSpacing.sm,
                       ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: app.isBlocked
-                              ? AppTheme.primaryIndigo.withAlpha(30)
-                              : Colors.grey.withAlpha(30),
-                          child: Icon(
-                            Icons.android_rounded,
-                            color: app.isBlocked
-                                ? AppTheme.primaryIndigo
-                                : Colors.grey,
-                          ),
-                        ),
-                        title: Text(
-                          app.appName,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: app.isBlocked ? null : Colors.grey,
-                          ),
-                        ),
-                        subtitle: Text(
-                          app.packageName,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey[500],
-                          ),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Switch.adaptive(
-                              value: app.isBlocked,
-                              activeThumbColor: AppTheme.primaryIndigo,
-                              onChanged: (val) {
-                                if (app.id != null) {
-                                  lock.toggleAppBlocked(app.id!, val);
-                                }
-                              },
+                      customBorderColor: app.isBlocked
+                          ? ax.accent.withValues(alpha: 0.30)
+                          : null,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: app.isBlocked
+                                  ? ax.accentMuted
+                                  : ax.neutralFill,
+                              borderRadius:
+                                  BorderRadius.circular(AstryxRadius.element),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded,
-                                  size: 20),
-                              color: AppTheme.dangerRed,
-                              onPressed: () {
-                                if (app.id != null) {
-                                  lock.removeBlockedApp(app.id!);
-                                }
-                              },
+                            child: Icon(
+                              Icons.android_rounded,
+                              size: 20,
+                              color: app.isBlocked
+                                  ? ax.accent
+                                  : ax.iconSecondary,
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: AstryxSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  app.appName,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14.5,
+                                    color: app.isBlocked
+                                        ? ax.textPrimary
+                                        : ax.textSecondary,
+                                  ),
+                                ),
+                                Text(
+                                  app.packageName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: ax.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: app.isBlocked,
+                            onChanged: (val) {
+                              if (app.id != null) {
+                                lock.toggleAppBlocked(app.id!, val);
+                              }
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline_rounded,
+                                size: 19),
+                            color: ax.tone(AstryxTone.error).solid,
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              if (app.id != null) {
+                                lock.removeBlockedApp(app.id!);
+                              }
+                            },
+                          ),
+                        ],
                       ),
                     );
                   },
@@ -862,144 +735,116 @@ class _StudyLockScreenState extends State<StudyLockScreen>
 
   // ─── History Tab ──────────────────────────────────────────────────────
 
-  Widget _buildHistoryTab(BuildContext context, StudyLockProvider lock) {
+  Widget _buildHistoryTab(
+    BuildContext context,
+    StudyLockProvider lock,
+    AstryxThemeData ax,
+  ) {
     final history = lock.sessionHistory;
 
     if (history.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.history_rounded, size: 54, color: Colors.grey[600]),
-            const SizedBox(height: 12),
-            const Text(
-              'No Study Lock Sessions Yet',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Sessions started via schedule or manually will appear here.',
-              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
-            ),
-          ],
-        ),
+      return const EmptyState(
+        title: 'No Study Lock Sessions Yet',
+        subtitle: 'Sessions started via schedule or manually will appear here.',
+        icon: Icons.history_rounded,
       );
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(
+        AstryxSpacing.base,
+        AstryxSpacing.base,
+        AstryxSpacing.base,
+        100,
+      ),
       itemCount: history.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, __) => const SizedBox(height: AstryxSpacing.sm + 2),
       itemBuilder: (ctx, idx) {
         final s = history[idx];
         final dt = DateTime.tryParse(s.startTime) ?? DateTime.now();
         final dateStr = DateFormat('MMM d, yyyy • h:mm a').format(dt);
 
-        final (statusLabel, statusColor, statusIcon) = switch (s.status) {
+        final (statusLabel, tone, statusIcon) = switch (s.status) {
           'completed' => (
               'Completed',
-              AppTheme.successGreen,
+              AstryxTone.success,
               Icons.check_circle_rounded
             ),
           'skipped' => (
               'Skipped',
-              AppTheme.warningOrange,
+              AstryxTone.warning,
               Icons.skip_next_rounded
             ),
-          'missed' => (
-              'Missed',
-              AppTheme.dangerRed,
-              Icons.cancel_rounded
-            ),
+          'missed' => ('Missed', AstryxTone.error, Icons.cancel_rounded),
           'ended_early' => (
               'Ended Early',
-              Colors.amber,
+              AstryxTone.orange,
               Icons.stop_circle_rounded
             ),
-          _ => ('Active', AppTheme.primaryIndigo, Icons.play_arrow_rounded),
+          _ => ('Active', AstryxTone.accent, Icons.play_arrow_rounded),
         };
 
-        return Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: Theme.of(context).dividerColor.withAlpha(50)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        s.taskTitle,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+        return AstryxCard(
+          padding: const EdgeInsets.all(AstryxSpacing.base),
+          elevation: AstryxElevation.low,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      s.taskTitle,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: ax.textPrimary,
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: statusColor.withAlpha(25),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: statusColor.withAlpha(80)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(statusIcon, size: 14, color: statusColor),
-                          const SizedBox(width: 4),
-                          Text(
-                            statusLabel,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: statusColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  dateStr,
-                  style: TextStyle(fontSize: 12, color: Colors.grey[500]),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _MetricChip(
-                      label: 'Planned',
-                      value: '${s.plannedDurationMinutes}m',
-                      icon: Icons.timer_outlined,
-                    ),
-                    const SizedBox(width: 8),
-                    _MetricChip(
-                      label: 'Focused',
-                      value: '${s.actualDurationMinutes}m',
-                      icon: Icons.hourglass_bottom_rounded,
-                    ),
-                    const SizedBox(width: 8),
-                    _MetricChip(
-                      label: 'Blocked Attempts',
-                      value: '${s.blockedAttemptsCount}',
-                      icon: Icons.shield_outlined,
-                      highlightColor: s.blockedAttemptsCount > 0
-                          ? AppTheme.warningOrange
-                          : null,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  const SizedBox(width: AstryxSpacing.sm),
+                  AstryxBadge(
+                    label: statusLabel,
+                    tone: tone,
+                    icon: statusIcon,
+                    isCompact: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                dateStr,
+                style: TextStyle(fontSize: 12, color: ax.textSecondary),
+              ),
+              const SizedBox(height: AstryxSpacing.md),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  AstryxBadge(
+                    label: 'Planned: ${s.plannedDurationMinutes}m',
+                    tone: AstryxTone.neutral,
+                    icon: Icons.timer_outlined,
+                    isCompact: true,
+                  ),
+                  AstryxBadge(
+                    label: 'Focused: ${s.actualDurationMinutes}m',
+                    tone: AstryxTone.neutral,
+                    icon: Icons.hourglass_bottom_rounded,
+                    isCompact: true,
+                  ),
+                  AstryxBadge(
+                    label: 'Blocked: ${s.blockedAttemptsCount}',
+                    tone: s.blockedAttemptsCount > 0
+                        ? AstryxTone.warning
+                        : AstryxTone.neutral,
+                    icon: Icons.shield_outlined,
+                    isCompact: true,
+                  ),
+                ],
+              ),
+            ],
           ),
         );
       },
@@ -1009,37 +854,46 @@ class _StudyLockScreenState extends State<StudyLockScreen>
   // ─── Dialogs & Modals ─────────────────────────────────────────────────
 
   void _showStartLockDialog(BuildContext context, StudyLockProvider lock) {
+    final ax = AstryxThemeData.of(context);
     int duration = 25;
     final titleController = TextEditingController(text: 'Deep Focus Session');
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
             left: 20,
             right: 20,
-            top: 24,
+            top: 20,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ax.borderEmphasized,
+                    borderRadius: BorderRadius.circular(AstryxRadius.full),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
                 children: [
-                  Icon(Icons.lock_clock_rounded,
-                      color: AppTheme.primaryIndigo),
-                  SizedBox(width: 8),
+                  Icon(Icons.lock_clock_rounded, color: ax.accent),
+                  const SizedBox(width: 8),
                   Text(
                     'Start Study Lock',
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      color: ax.textPrimary,
                     ),
                   ),
                 ],
@@ -1053,9 +907,13 @@ class _StudyLockScreenState extends State<StudyLockScreen>
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Choose Duration',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  color: ax.textSecondary,
+                ),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -1065,10 +923,10 @@ class _StudyLockScreenState extends State<StudyLockScreen>
                   return ChoiceChip(
                     label: Text('${d}m'),
                     selected: isSelected,
-                    selectedColor: AppTheme.primaryIndigo,
+                    selectedColor: ax.accent,
                     labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : null,
-                      fontWeight: FontWeight.bold,
+                      color: isSelected ? ax.onAccent : ax.textPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
                     onSelected: (sel) {
                       if (sel) setModalState(() => duration = d);
@@ -1076,57 +934,34 @@ class _StudyLockScreenState extends State<StudyLockScreen>
                   );
                 }).toList(),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               if (!lock.isFullBlockerReady) ...[
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withAlpha(25),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.amber.withAlpha(80)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded,
-                          size: 18, color: Colors.amber),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Notice: Starting in Self-Discipline Mode. Distraction blocking requires Usage Access or Accessibility. Time and sessions will still be logged.',
-                          style: TextStyle(fontSize: 11.5, height: 1.3),
-                        ),
-                      ),
-                    ],
-                  ),
+                const AstryxBanner(
+                  tone: AstryxTone.warning,
+                  icon: Icons.info_outline_rounded,
+                  title: 'Self-Discipline Mode',
+                  description:
+                      'Distraction blocking requires Usage Access or Accessibility. Your timer and focus sessions will still be tracked.',
                 ),
                 const SizedBox(height: 16),
               ],
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () async {
-                    Navigator.pop(ctx);
-                    await lock.startStudyLock(
-                      taskTitle: titleController.text.trim().isEmpty
-                          ? 'Study Session'
-                          : titleController.text.trim(),
-                      durationMinutes: duration,
-                    );
-                    _tabController.animateTo(0);
-                  },
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(lock.isFullBlockerReady
-                      ? 'Start Distraction Blocker'
-                      : 'Start Focus Session (Self-Discipline)'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryIndigo,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
+              AstryxButton(
+                label: lock.isFullBlockerReady
+                    ? 'Start Distraction Blocker'
+                    : 'Start Focus Session (Self-Discipline)',
+                icon: Icons.play_arrow_rounded,
+                isFullWidth: true,
+                size: AstryxButtonSize.lg,
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  await lock.startStudyLock(
+                    taskTitle: titleController.text.trim().isEmpty
+                        ? 'Study Session'
+                        : titleController.text.trim(),
+                    durationMinutes: duration,
+                  );
+                  _tabController.animateTo(0);
+                },
               ),
             ],
           ),
@@ -1149,16 +984,14 @@ class _StudyLockScreenState extends State<StudyLockScreen>
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Keep Focusing'),
           ),
-          ElevatedButton(
+          AstryxButton(
+            label: 'End Session',
+            variant: AstryxButtonVariant.destructive,
+            size: AstryxButtonSize.sm,
             onPressed: () async {
               Navigator.pop(ctx);
               await lock.stopStudyLock(endedEarly: true);
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.dangerRed,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('End Session'),
           ),
         ],
       ),
@@ -1166,15 +999,13 @@ class _StudyLockScreenState extends State<StudyLockScreen>
   }
 
   void _showAddAppModal(BuildContext context, StudyLockProvider lock) {
+    final ax = AstryxThemeData.of(context);
     lock.loadInstalledApps();
     String query = '';
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
           final installed = lock.installedApps;
@@ -1197,11 +1028,12 @@ class _StudyLockScreenState extends State<StudyLockScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Select App to Block',
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      color: ax.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1223,13 +1055,13 @@ class _StudyLockScreenState extends State<StudyLockScreen>
                                   installed.isEmpty
                                       ? 'No launchable apps found'
                                       : 'No additional apps match query',
-                                  style: TextStyle(color: Colors.grey[500]),
+                                  style: TextStyle(color: ax.textSecondary),
                                 ),
                               )
                             : ListView.separated(
                                 itemCount: available.length,
                                 separatorBuilder: (_, __) =>
-                                    const Divider(height: 1),
+                                    const AstryxDivider(),
                                 itemBuilder: (ctx, i) {
                                   final app = available[i];
                                   final pkg =
@@ -1237,22 +1069,14 @@ class _StudyLockScreenState extends State<StudyLockScreen>
                                   final name =
                                       app['appName'] as String? ?? '';
 
-                                  return ListTile(
-                                    leading: const CircleAvatar(
-                                      child: Icon(Icons.android_rounded),
-                                    ),
-                                    title: Text(name),
-                                    subtitle: Text(
-                                      pkg,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey[500],
-                                      ),
-                                    ),
+                                  return AstryxItem(
+                                    icon: Icons.android_rounded,
+                                    title: name,
+                                    subtitle: pkg,
                                     trailing: IconButton(
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.add_circle_outline_rounded,
-                                        color: AppTheme.primaryIndigo,
+                                        color: ax.accent,
                                       ),
                                       onPressed: () {
                                         lock.addBlockedApp(pkg, name);
@@ -1273,14 +1097,14 @@ class _StudyLockScreenState extends State<StudyLockScreen>
   }
 }
 
-class _PermissionCard extends StatelessWidget {
+class _PermissionRow extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool isGranted;
   final VoidCallback onTap;
   final IconData icon;
 
-  const _PermissionCard({
+  const _PermissionRow({
     required this.title,
     required this.subtitle,
     required this.isGranted,
@@ -1290,103 +1114,30 @@ class _PermissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isGranted
-              ? AppTheme.successGreen.withAlpha(60)
-              : AppTheme.warningOrange.withAlpha(80),
-        ),
-      ),
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: isGranted ? AppTheme.successGreen : AppTheme.warningOrange,
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-        ),
-        trailing: isGranted
-            ? const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.check_circle_rounded,
-                      color: AppTheme.successGreen, size: 20),
-                  SizedBox(width: 4),
-                  Text(
-                    'Allowed',
-                    style: TextStyle(
-                      color: AppTheme.successGreen,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              )
-            : ElevatedButton(
-                onPressed: onTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.warningOrange,
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Enable', style: TextStyle(fontSize: 12)),
-              ),
-      ),
-    );
-  }
-}
+    final ax = AstryxThemeData.of(context);
+    final successColor = ax.tone(AstryxTone.success).solid;
+    final warningColor = ax.tone(AstryxTone.warning).solid;
 
-class _MetricChip extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color? highlightColor;
-
-  const _MetricChip({
-    required this.label,
-    required this.value,
-    required this.icon,
-    this.highlightColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: highlightColor ?? Theme.of(context).dividerColor.withAlpha(40),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: highlightColor ?? Colors.grey),
-          const SizedBox(width: 4),
-          Text(
-            '$label: $value',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: highlightColor,
+    return AstryxItem(
+      icon: icon,
+      iconColor: isGranted ? successColor : warningColor,
+      title: title,
+      subtitle: subtitle,
+      onTap: isGranted ? null : onTap,
+      trailing: isGranted
+          ? const AstryxBadge(
+              label: 'Allowed',
+              tone: AstryxTone.success,
+              icon: Icons.check_circle_rounded,
+              isCompact: true,
+            )
+          : AstryxButton(
+              label: 'Enable',
+              size: AstryxButtonSize.sm,
+              variant: AstryxButtonVariant.secondary,
+              customColor: warningColor,
+              onPressed: onTap,
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1399,20 +1150,28 @@ class _StepGuideRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ax = AstryxThemeData.of(context);
+    final warningColors = ax.tone(AstryxTone.warning);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2.5),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 9,
-            backgroundColor: Colors.amber.withAlpha(180),
+          Container(
+            width: 20,
+            height: 20,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: warningColors.solid,
+              shape: BoxShape.circle,
+            ),
             child: Text(
               step,
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                color: warningColors.onSolid,
               ),
             ),
           ),
@@ -1420,7 +1179,11 @@ class _StepGuideRow extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 12, height: 1.3),
+              style: TextStyle(
+                fontSize: 12,
+                color: ax.textPrimary,
+                height: 1.35,
+              ),
             ),
           ),
         ],

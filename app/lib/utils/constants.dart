@@ -67,6 +67,7 @@ class AppConstants {
   static const String keyCurrencyCode = 'currency_code';
   static const String keyMonthlyBudget = 'monthly_budget';
   static const String keyThemeMode = 'theme_mode';
+  static const String keyAstryxTheme = 'astryx_theme_preset';
   static const String keyPreAlertEnabled = 'pre_alert_enabled';
   static const String keyPreAlertMinutes = 'pre_alert_minutes';
   static const String keyShowNextTaskNotification = 'show_next_task_notif';

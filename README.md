@@ -289,12 +289,12 @@ Flowra adheres to strict static analysis and testing standards to maintain zero 
 cd app
 flutter analyze
 
-# Run the complete test suite (52/52 tests passing)
+# Run the complete test suite (61/61 tests passing)
 flutter test
 ```
 
 - **Static Analysis**: Configured with strict linting (`flutter_lints`), passing with 0 warnings and 0 errors.
-- **Test Coverage**: 52 comprehensive tests covering data models, providers, services, screens, widgets, and celebration animations.
+- **Test Coverage**: 61 comprehensive tests covering Astryx design tokens & UI components, data models, providers, services, screens, widgets, and celebration animations.
 - **Offline Reliability**: Validated across device reboots and low-power states without network dependencies.
 
 ---

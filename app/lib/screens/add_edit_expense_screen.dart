@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/models/expense.dart';
 import 'package:flowra/providers/expense_provider.dart';
 import 'package:flowra/providers/settings_provider.dart';
@@ -162,28 +163,35 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Category chips
+            // Category pills
             const Text('Category',
                 style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: AppConstants.expenseCategories.map((cat) {
-                final isSelected = _category == cat;
-                return ChoiceChip(
-                  label: Text(cat),
-                  selected: isSelected,
-                  onSelected: (_) => setState(() => _category = cat),
-                  selectedColor:
-                      AppTheme.primaryIndigo.withValues(alpha: 0.2),
-                  labelStyle: TextStyle(
-                    fontWeight:
-                        isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? AppTheme.primaryIndigo : null,
-                  ),
+            Builder(
+              builder: (context) {
+                final ax = AstryxThemeData.of(context);
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: AppConstants.expenseCategories.map((cat) {
+                    final isSelected = _category == cat;
+                    return ChoiceChip(
+                      label: Text(cat),
+                      selected: isSelected,
+                      onSelected: (_) => setState(() => _category = cat),
+                      selectedColor: ax.accentMuted,
+                      side: BorderSide(
+                        color: isSelected ? ax.accent : ax.border,
+                      ),
+                      labelStyle: TextStyle(
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: isSelected ? ax.accent : ax.textPrimary,
+                      ),
+                    );
+                  }).toList(),
                 );
-              }).toList(),
+              },
             ),
             const SizedBox(height: 20),
 

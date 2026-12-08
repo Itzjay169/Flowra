@@ -1,16 +1,16 @@
 /// Home screen showing greeting, next task, today's summary,
-/// quick actions, and task/expense stats.
+/// quick actions, and task/expense stats — styled with Astryx components.
 library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/providers/task_provider.dart';
 import 'package:flowra/providers/expense_provider.dart';
 import 'package:flowra/providers/settings_provider.dart';
 import 'package:flowra/providers/study_lock_provider.dart';
 import 'package:flowra/utils/helpers.dart';
-import 'package:flowra/utils/theme.dart';
 import 'package:flowra/widgets/common_widgets.dart';
 import 'package:flowra/screens/study_focus_screen.dart';
 import 'package:flowra/screens/study_lock_screen.dart';
@@ -39,7 +39,6 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
-    // Refresh every 30 seconds to update task status and countdown
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _loadData();
     });
@@ -61,47 +60,58 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ax = AstryxThemeData.of(context);
 
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: _loadData,
         child: CustomScrollView(
           slivers: [
-            // App bar with greeting
+            // Editorial Astryx header
             SliverAppBar(
-              expandedHeight: 120,
+              expandedHeight: 112,
               floating: true,
               pinned: false,
-              backgroundColor: Colors.transparent,
+              backgroundColor: ax.bgBody,
               flexibleSpace: FlexibleSpaceBar(
                 background: SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
+                        Row(
+                          children: [
+                            Text(
+                              DateTimeHelper.formatDate(DateTime.now())
+                                  .toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.0,
+                                color: ax.textSecondary,
+                              ),
+                            ),
+                            const Spacer(),
+                            const AstryxBadge(
+                              label: 'Offline',
+                              tone: AstryxTone.success,
+                              showStatusDot: true,
+                              isCompact: true,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
                         Text(
                           DateTimeHelper.getGreeting(name: settings.userName),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: 27,
                             fontWeight: FontWeight.w800,
-                            foreground: Paint()
-                              ..shader = const LinearGradient(
-                                colors: [
-                                  AppTheme.primaryIndigo,
-                                  AppTheme.studyBlue,
-                                ],
-                              ).createShader(
-                                  const Rect.fromLTWH(0, 0, 250, 40)),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          DateTimeHelper.formatDate(DateTime.now()),
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: isDark ? Colors.grey[400] : Colors.grey[600],
+                            letterSpacing: -0.6,
+                            color: ax.textPrimary,
                           ),
                         ),
                       ],
@@ -115,7 +125,6 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Permission warning banner
                   PermissionBanner(
                     showNotificationWarning:
                         !settings.hasNotificationPermission,
@@ -140,26 +149,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
 
-                  // Study streak banner
                   _buildStreakBanner(context),
-
-                  // Study Lock card (Exclusive to Home Page)
                   _buildStudyLockCard(context),
-
-                  // Next task card
                   _buildNextTaskCard(context),
-
-                  // Quick actions
                   _buildQuickActions(context),
-
-                  // Today's stats row
                   _buildTodayStats(context),
 
-                  // Today's tasks
                   const SectionHeader(title: "Today's Schedule"),
                   _buildTodayTasks(context),
 
-                  const SizedBox(height: 100),
+                  const SizedBox(height: 96),
                 ],
               ),
             ),
@@ -171,78 +170,77 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildStreakBanner(BuildContext context) {
     final taskProvider = context.watch<TaskProvider>();
+    final ax = AstryxThemeData.of(context);
     final streak = taskProvider.currentStreak;
     final best = taskProvider.bestStreak;
     final hours = taskProvider.totalStudyHours;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tone = streak > 0 ? AstryxTone.orange : AstryxTone.accent;
+    final tc = ax.tone(tone);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: streak > 0
-                ? [
-                    Colors.orange.withValues(alpha: 0.15),
-                    Colors.deepOrange.withValues(alpha: 0.04),
-                  ]
-                : [
-                    AppTheme.primaryIndigo.withValues(alpha: 0.08),
-                    AppTheme.primaryIndigo.withValues(alpha: 0.02),
-                  ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+    return AstryxCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.xs + 2,
+      ),
+      padding: const EdgeInsets.all(AstryxSpacing.md + 2),
+      variant: streak > 0
+          ? AstryxCardVariant.tinted
+          : AstryxCardVariant.defaultCard,
+      tone: tone,
+      elevation: AstryxElevation.low,
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: tc.muted,
+              borderRadius: BorderRadius.circular(AstryxRadius.element),
+              border: Border.all(color: tc.border, width: 1.0),
+            ),
+            child: Icon(
+              streak > 0
+                  ? Icons.local_fire_department_rounded
+                  : Icons.bolt_rounded,
+              color: tc.icon,
+              size: 22,
+            ),
           ),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: (streak > 0 ? Colors.orange : AppTheme.primaryIndigo)
-                    .withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                streak > 0
-                    ? Icons.local_fire_department_rounded
-                    : Icons.bolt_rounded,
-                color: streak > 0 ? Colors.orange : AppTheme.primaryIndigo,
-                size: 26,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    streak > 0
-                        ? '$streak Day Study Streak! 🔥'
-                        : 'Ignite Your Study Streak',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+          const SizedBox(width: AstryxSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  streak > 0
+                      ? '$streak Day Study Streak! 🔥'
+                      : 'Ignite Your Study Streak',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: ax.textPrimary,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    streak > 0
-                        ? 'Best: $best days • ${hours.toStringAsFixed(1)}h studied'
-                        : 'Complete your scheduled tasks to build consistency',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  streak > 0
+                      ? 'Best: $best days • ${hours.toStringAsFixed(1)}h studied'
+                      : 'Complete your scheduled tasks to build consistency',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: ax.textSecondary,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          if (streak > 0)
+            AstryxBadge(
+              label: '${hours.toStringAsFixed(0)}h',
+              tone: AstryxTone.orange,
+              isCompact: true,
+            ),
+        ],
       ),
     );
   }
@@ -252,211 +250,151 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       lockProvider = context.watch<StudyLockProvider>();
     } catch (_) {
-      // Fallback if not available in testing environment
+      // Fallback if not available in isolated widget tests
     }
 
+    final ax = AstryxThemeData.of(context);
     final isLockActive = lockProvider?.isLockActive ?? false;
     final blockedCount = lockProvider?.activeBlockedApps.length ?? 0;
     final masterEnabled = lockProvider?.masterEnabled ?? true;
     final remainingSecs = lockProvider?.remainingSeconds ?? 0;
     final sessionTitle = lockProvider?.currentTaskTitle ?? 'Study Session';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final minutes = remainingSecs ~/ 60;
     final seconds = remainingSecs % 60;
     final timeStr =
         '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: InkWell(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const StudyLockScreen()),
-          );
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              colors: isLockActive
-                  ? [
-                      Colors.deepPurple.withValues(alpha: 0.16),
-                      Colors.indigo.withValues(alpha: 0.06),
-                    ]
-                  : [
-                      AppTheme.primaryIndigo.withValues(alpha: 0.08),
-                      AppTheme.studyBlue.withValues(alpha: 0.03),
-                    ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(
-              color: isLockActive
-                  ? Colors.deepPurpleAccent.withValues(alpha: 0.4)
-                  : AppTheme.primaryIndigo.withValues(alpha: 0.18),
-              width: 1.5,
-            ),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final tone = isLockActive ? AstryxTone.purple : AstryxTone.accent;
+    final tc = ax.tone(tone);
+
+    return AstryxCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.xs + 2,
+      ),
+      padding: const EdgeInsets.all(AstryxSpacing.md + 2),
+      variant: isLockActive
+          ? AstryxCardVariant.tinted
+          : AstryxCardVariant.defaultCard,
+      tone: tone,
+      elevation: AstryxElevation.low,
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const StudyLockScreen()),
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: (isLockActive
-                              ? Colors.deepPurple
-                              : AppTheme.primaryIndigo)
-                          .withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      isLockActive
-                          ? Icons.lock_clock_rounded
-                          : Icons.shield_rounded,
-                      color: isLockActive
-                          ? Colors.deepPurpleAccent
-                          : AppTheme.primaryIndigo,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              isLockActive
-                                  ? 'Study Lock Active 🛡️'
-                                  : 'Study Lock Distraction Shield',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (isLockActive) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                  color: Colors.redAccent,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          isLockActive
-                              ? 'Blocking distractions for: $sessionTitle'
-                              : 'Block social apps & stay focused during study sessions',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.grey[400] : Colors.grey[600],
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14,
-                    color: Colors.grey,
-                  ),
-                ],
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: tc.muted,
+                  borderRadius: BorderRadius.circular(AstryxRadius.element),
+                  border: Border.all(color: tc.border, width: 1.0),
+                ),
+                child: Icon(
+                  isLockActive
+                      ? Icons.lock_clock_rounded
+                      : Icons.shield_rounded,
+                  color: tc.icon,
+                  size: 22,
+                ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: (masterEnabled
-                              ? AppTheme.successGreen
-                              : Colors.grey)
-                          .withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+              const SizedBox(width: AstryxSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Icon(
-                          masterEnabled
-                              ? Icons.check_circle_rounded
-                              : Icons.pause_circle_rounded,
-                          size: 13,
-                          color: masterEnabled
-                              ? AppTheme.successGreen
-                              : Colors.grey,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          masterEnabled ? 'Shield Active' : 'Shield Paused',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: masterEnabled
-                                ? AppTheme.successGreen
-                                : Colors.grey,
+                        Flexible(
+                          child: Text(
+                            isLockActive
+                                ? 'Study Lock Active'
+                                : 'Study Lock Distraction Shield',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: ax.textPrimary,
+                            ),
                           ),
                         ),
+                        if (isLockActive) ...[
+                          const SizedBox(width: 6),
+                          const AstryxStatusDot(
+                            tone: AstryxTone.error,
+                            isPulsing: true,
+                          ),
+                        ],
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryIndigo.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '$blockedCount apps locked',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.primaryIndigo,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (isLockActive)
+                    const SizedBox(height: 2),
                     Text(
-                      timeStr,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.deepPurpleAccent,
-                      ),
-                    )
-                  else
-                    Text(
-                      'Manage Shield →',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.studyBlue,
-                      ),
+                      isLockActive
+                          ? 'Blocking distractions for: $sessionTitle'
+                          : 'Block social apps & stay focused during study sessions',
+                      style: TextStyle(fontSize: 12, color: ax.textSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AstryxSpacing.xs),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: ax.iconSecondary,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AstryxSpacing.md),
+          Row(
+            children: [
+              AstryxBadge(
+                label: masterEnabled ? 'Shield Active' : 'Shield Paused',
+                tone: masterEnabled ? AstryxTone.success : AstryxTone.neutral,
+                icon: masterEnabled
+                    ? Icons.check_circle_rounded
+                    : Icons.pause_circle_rounded,
+                isCompact: true,
+              ),
+              const SizedBox(width: AstryxSpacing.sm),
+              AstryxBadge(
+                label: '$blockedCount apps locked',
+                tone: AstryxTone.accent,
+                isCompact: true,
+              ),
+              const Spacer(),
+              if (isLockActive)
+                Text(
+                  timeStr,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: tc.text,
+                  ),
+                )
+              else
+                Text(
+                  'Manage →',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: ax.accent,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -464,231 +402,201 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildNextTaskCard(BuildContext context) {
     final taskProvider = context.watch<TaskProvider>();
     final nextTask = taskProvider.nextTask;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ax = AstryxThemeData.of(context);
 
     if (nextTask == null) {
-      return Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppTheme.successGreen.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(Icons.check_circle_rounded,
-                    color: AppTheme.successGreen, size: 28),
+      final successColors = ax.tone(AstryxTone.success);
+      return AstryxCard(
+        margin: const EdgeInsets.symmetric(
+          horizontal: AstryxSpacing.base,
+          vertical: AstryxSpacing.xs + 2,
+        ),
+        padding: const EdgeInsets.all(AstryxSpacing.base + 2),
+        elevation: AstryxElevation.low,
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: successColors.muted,
+                borderRadius: BorderRadius.circular(AstryxRadius.element),
+                border: Border.all(color: successColors.border, width: 1.0),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'All caught up!',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'No upcoming tasks for now',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
-                      ),
-                    ),
-                  ],
-                ),
+              child: Icon(
+                Icons.check_circle_rounded,
+                color: successColors.icon,
+                size: 24,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: AstryxSpacing.base),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'All caught up!',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: ax.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'No upcoming tasks for now',
+                    style: TextStyle(fontSize: 13, color: ax.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
     }
 
     final countdown = DateTimeHelper.getCountdown(nextTask.startDateTime);
     final isRunning = nextTask.isRunning;
+    final tone = isRunning ? AstryxTone.info : AstryxTone.accent;
+    final tc = ax.tone(tone);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: isRunning
-                ? [
-                    AppTheme.studyBlue.withValues(alpha: 0.15),
-                    AppTheme.primaryIndigo.withValues(alpha: 0.05),
-                  ]
-                : [
-                    AppTheme.primaryIndigo.withValues(alpha: 0.1),
-                    AppTheme.primaryIndigo.withValues(alpha: 0.03),
-                  ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return AstryxCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.sm,
+      ),
+      padding: const EdgeInsets.all(AstryxSpacing.lg),
+      elevation: AstryxElevation.med,
+      customBorderColor: tc.border,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: isRunning
-                          ? AppTheme.studyBlue.withValues(alpha: 0.2)
-                          : AppTheme.primaryIndigo.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      isRunning ? '🔴 NOW' : '📚 NEXT UP',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: isRunning
-                            ? AppTheme.studyBlue
-                            : AppTheme.primaryIndigo,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    countdown,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: isRunning
-                          ? AppTheme.studyBlue
-                          : AppTheme.primaryIndigo,
-                    ),
-                  ),
-                ],
+              AstryxBadge(
+                label: isRunning ? 'LIVE NOW' : 'NEXT UP',
+                tone: tone,
+                showStatusDot: true,
+                isPulsing: isRunning,
+                isCompact: true,
               ),
-              const SizedBox(height: 12),
+              const Spacer(),
               Text(
-                nextTask.title,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${nextTask.startTime} – ${nextTask.endTime}',
+                countdown,
                 style: TextStyle(
-                  fontSize: 14,
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: tc.text,
                 ),
-              ),
-              if (nextTask.subject != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  nextTask.subject!,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark
-                        ? const Color(0xFFA5B4FC)
-                        : AppTheme.primaryIndigo,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  if (nextTask.isUpcoming) ...[
-                    Expanded(
-                      child: PrimaryButton(
-                        label: 'Start Now',
-                        icon: Icons.play_arrow_rounded,
-                        onPressed: () {
-                          context
-                              .read<TaskProvider>()
-                              .startTask(nextTask.id!);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      icon: const Icon(Icons.timer_rounded),
-                      tooltip: 'Focus Mode',
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                StudyFocusScreen(initialTask: nextTask),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                  if (nextTask.isRunning) ...[
-                    Expanded(
-                      child: PrimaryButton(
-                        label: 'Mark Complete',
-                        icon: Icons.check_rounded,
-                        color: AppTheme.successGreen,
-                        onPressed: () {
-                          context
-                              .read<TaskProvider>()
-                              .completeTask(nextTask.id!);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      icon: const Icon(Icons.timer_rounded),
-                      tooltip: 'Focus Mode',
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                StudyFocusScreen(initialTask: nextTask),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ],
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AstryxSpacing.md),
+          Text(
+            nextTask.title,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: ax.textPrimary,
+              letterSpacing: -0.3,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Icon(Icons.access_time_rounded,
+                  size: 14, color: ax.iconSecondary),
+              const SizedBox(width: 5),
+              Text(
+                '${nextTask.startTime} – ${nextTask.endTime}',
+                style: TextStyle(fontSize: 13.5, color: ax.textSecondary),
+              ),
+              if (nextTask.subject != null) ...[
+                const SizedBox(width: AstryxSpacing.sm),
+                AstryxBadge(
+                  label: nextTask.subject!,
+                  tone: AstryxTone.neutral,
+                  isCompact: true,
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AstryxSpacing.base),
+          Row(
+            children: [
+              if (nextTask.isUpcoming)
+                Expanded(
+                  child: PrimaryButton(
+                    label: 'Start Now',
+                    icon: Icons.play_arrow_rounded,
+                    onPressed: () {
+                      context.read<TaskProvider>().startTask(nextTask.id!);
+                    },
+                  ),
+                ),
+              if (nextTask.isRunning)
+                Expanded(
+                  child: PrimaryButton(
+                    label: 'Mark Complete',
+                    icon: Icons.check_rounded,
+                    color: ax.tone(AstryxTone.success).solid,
+                    onPressed: () {
+                      context.read<TaskProvider>().completeTask(nextTask.id!);
+                    },
+                  ),
+                ),
+              const SizedBox(width: AstryxSpacing.sm),
+              AstryxCard(
+                padding: const EdgeInsets.all(10),
+                variant: AstryxCardVariant.muted,
+                borderRadius: AstryxRadius.element,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => StudyFocusScreen(initialTask: nextTask),
+                    ),
+                  );
+                },
+                child: Icon(
+                  Icons.timer_rounded,
+                  size: 20,
+                  color: ax.accent,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildQuickActions(BuildContext context) {
+    final ax = AstryxThemeData.of(context);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.sm,
+      ),
       child: Row(
         children: [
           Expanded(
-            child: _QuickActionButton(
+            child: _QuickActionTile(
               icon: Icons.add_task_rounded,
               label: 'Add Task',
-              color: AppTheme.primaryIndigo,
+              tone: AstryxTone.accent,
               onTap: widget.onAddTask,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AstryxSpacing.sm),
           Expanded(
-            child: _QuickActionButton(
+            child: _QuickActionTile(
               icon: Icons.timer_rounded,
               label: 'Focus Timer',
-              color: AppTheme.studyBlue,
+              tone: AstryxTone.blue,
               onTap: () {
                 Navigator.push(
                   context,
@@ -697,12 +605,12 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AstryxSpacing.sm),
           Expanded(
-            child: _QuickActionButton(
+            child: _QuickActionTile(
               icon: Icons.shield_rounded,
               label: 'Study Lock',
-              color: Colors.deepPurple,
+              tone: AstryxTone.purple,
               onTap: () {
                 Navigator.push(
                   context,
@@ -711,12 +619,13 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AstryxSpacing.sm),
           Expanded(
-            child: _QuickActionButton(
+            child: _QuickActionTile(
               icon: Icons.add_card_rounded,
               label: 'Add Expense',
-              color: AppTheme.dangerRed,
+              tone: AstryxTone.red,
+              customColor: ax.tone(AstryxTone.error).solid,
               onTap: widget.onAddExpense,
             ),
           ),
@@ -729,10 +638,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final taskProvider = context.watch<TaskProvider>();
     final expenseProvider = context.watch<ExpenseProvider>();
     final settings = context.watch<SettingsProvider>();
+    final ax = AstryxThemeData.of(context);
     final symbol = settings.currencySymbol;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: AstryxSpacing.md),
       child: Row(
         children: [
           Expanded(
@@ -741,7 +651,7 @@ class _HomeScreenState extends State<HomeScreen> {
               value:
                   '${taskProvider.todayCompleted}/${taskProvider.todayTotal}',
               icon: Icons.task_alt_rounded,
-              color: AppTheme.successGreen,
+              color: ax.tone(AstryxTone.success).solid,
               subtitle: taskProvider.todayTotal > 0
                   ? '${(taskProvider.todayCompletionRate * 100).toStringAsFixed(0)}% complete'
                   : null,
@@ -753,7 +663,7 @@ class _HomeScreenState extends State<HomeScreen> {
               value: CurrencyHelper.formatCompact(
                   expenseProvider.todayTotal, symbol),
               icon: Icons.payments_rounded,
-              color: AppTheme.warningOrange,
+              color: ax.tone(AstryxTone.orange).solid,
               subtitle:
                   'Month: ${CurrencyHelper.formatCompact(expenseProvider.monthTotal, symbol)}',
             ),
@@ -769,7 +679,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (taskProvider.isLoading) {
       return const Center(
         child: Padding(
-          padding: EdgeInsets.all(32),
+          padding: EdgeInsets.all(AstryxSpacing.xxl),
           child: CircularProgressIndicator(),
         ),
       );
@@ -827,48 +737,58 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _QuickActionButton extends StatelessWidget {
+class _QuickActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
+  final AstryxTone tone;
+  final Color? customColor;
   final VoidCallback onTap;
 
-  const _QuickActionButton({
+  const _QuickActionTile({
     required this.icon,
     required this.label,
-    required this.color,
+    required this.tone,
+    this.customColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 22),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                  height: 1.2,
-                ),
-              ),
-            ],
+    final ax = AstryxThemeData.of(context);
+    final tc = ax.tone(tone);
+    final iconColor = customColor ?? tc.icon;
+
+    return AstryxCard(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+      elevation: AstryxElevation.low,
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: tc.muted,
+              borderRadius: BorderRadius.circular(AstryxRadius.element),
+            ),
+            child: Icon(icon, color: iconColor, size: 19),
           ),
-        ),
+          const SizedBox(height: AstryxSpacing.sm),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: ax.textPrimary,
+              height: 1.2,
+            ),
+          ),
+        ],
       ),
     );
   }

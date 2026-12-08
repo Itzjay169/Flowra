@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/models/task.dart';
 import 'package:flowra/providers/task_provider.dart';
 import 'package:flowra/utils/theme.dart';
@@ -222,7 +223,7 @@ class _StudyFocusScreenState extends State<StudyFocusScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ax = AstryxThemeData.of(context);
     final taskProvider = context.watch<TaskProvider>();
     final availableTasks = taskProvider.todayTasks
         .where((t) => !t.isCompleted && !t.isSkipped)
@@ -246,12 +247,12 @@ class _StudyFocusScreenState extends State<StudyFocusScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(
             children: [
               // Task selector dropdown
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: DropdownButtonFormField<Task?>(
                   initialValue: _selectedTask,
                   isExpanded: true,
@@ -280,128 +281,139 @@ class _StudyFocusScreenState extends State<StudyFocusScreen> {
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
-              // Circular progress timer
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 210,
-                    height: 210,
-                    child: CircularProgressIndicator(
-                      value: progress,
-                      strokeWidth: 9,
-                      backgroundColor: isDark
-                          ? AppTheme.darkSurfaceHigh
-                          : AppTheme.lightSurfaceHigh,
-                      valueColor: const AlwaysStoppedAnimation(AppTheme.primaryIndigo),
+              // Elevated Astryx focus dial card
+              AstryxCard(
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 18),
+                elevation: AstryxElevation.med,
+                customBorderColor: _isRunning ? ax.accent.withValues(alpha: 0.4) : null,
+                child: Column(
+                  children: [
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 176,
+                          height: 176,
+                          child: CircularProgressIndicator(
+                            value: progress,
+                            strokeWidth: 8,
+                            backgroundColor: ax.track,
+                            valueColor: AlwaysStoppedAnimation(ax.accent),
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _formatTime(),
+                              style: TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.5,
+                                color: ax.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            AstryxBadge(
+                              label: _isRunning ? 'FOCUSING' : 'READY',
+                              tone: _isRunning ? AstryxTone.accent : AstryxTone.neutral,
+                              showStatusDot: _isRunning,
+                              isPulsing: _isRunning,
+                              isCompact: true,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatTime(),
-                        style: const TextStyle(
-                          fontSize: 44,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                        ),
+                    const SizedBox(height: 14),
+                    Text(
+                      '“${_motivationalQuotes[_quoteIndex]}”',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.italic,
+                        color: ax.textSecondary,
+                        height: 1.35,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _isRunning ? 'FOCUSING' : 'READY',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
-                          color: _isRunning
-                              ? AppTheme.primaryIndigo
-                              : (isDark ? Colors.grey[400] : Colors.grey[600]),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 14),
-
-              // Motivational quote card
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: Text(
-                  '“${_motivationalQuotes[_quoteIndex]}”',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontStyle: FontStyle.italic,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    height: 1.3,
-                  ),
-                  textAlign: TextAlign.center,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
               // Preset & Custom duration chips
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: [
-                  ..._presetMinutes.map((m) {
-                    final isSelected =
-                        _selectedMinutes == m && _customMinutes == null;
-                    final isBreak = m <= 15;
-                    return ChoiceChip(
-                      label: Text(isBreak ? '${m}m Break' : '${m}m Study'),
-                      selected: isSelected,
-                      onSelected: _isRunning
-                          ? null
-                          : (_) {
-                              setState(() => _customMinutes = null);
-                              _selectPreset(m);
-                            },
-                      selectedColor:
-                          AppTheme.primaryIndigo.withValues(alpha: 0.2),
-                      labelStyle: TextStyle(
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected ? AppTheme.primaryIndigo : null,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    ..._presetMinutes.map((m) {
+                      final isSelected =
+                          _selectedMinutes == m && _customMinutes == null;
+                      final isBreak = m <= 15;
+                      return ChoiceChip(
+                        label: Text(isBreak ? '${m}m Break' : '${m}m Study'),
+                        selected: isSelected,
+                        onSelected: _isRunning
+                            ? null
+                            : (_) {
+                                setState(() => _customMinutes = null);
+                                _selectPreset(m);
+                              },
+                        selectedColor: ax.accentMuted,
+                        side: BorderSide(
+                          color: isSelected ? ax.accent : ax.border,
+                        ),
+                        labelStyle: TextStyle(
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected ? ax.accent : ax.textPrimary,
+                        ),
+                      );
+                    }),
+                    ChoiceChip(
+                      avatar: Icon(
+                        Icons.edit_calendar_rounded,
+                        size: 16,
+                        color: _customMinutes != null
+                            ? ax.accent
+                            : ax.iconSecondary,
                       ),
-                    );
-                  }),
-                  ChoiceChip(
-                    avatar: const Icon(Icons.edit_calendar_rounded, size: 16),
-                    label: Text(
-                      _customMinutes != null
-                          ? '${_customMinutes}m Custom'
-                          : 'Custom',
+                      label: Text(
+                        _customMinutes != null
+                            ? '${_customMinutes}m Custom'
+                            : 'Custom',
+                      ),
+                      selected: _customMinutes != null,
+                      onSelected:
+                          _isRunning ? null : (_) => _showCustomTimerDialog(),
+                      selectedColor: ax.accentMuted,
+                      side: BorderSide(
+                        color: _customMinutes != null ? ax.accent : ax.border,
+                      ),
+                      labelStyle: TextStyle(
+                        fontWeight: _customMinutes != null
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color:
+                            _customMinutes != null ? ax.accent : ax.textPrimary,
+                      ),
                     ),
-                    selected: _customMinutes != null,
-                    onSelected:
-                        _isRunning ? null : (_) => _showCustomTimerDialog(),
-                    selectedColor:
-                        AppTheme.primaryIndigo.withValues(alpha: 0.2),
-                    labelStyle: TextStyle(
-                      fontWeight: _customMinutes != null
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: _customMinutes != null
-                          ? AppTheme.primaryIndigo
-                          : null,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
 
               // Controls
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 child: Row(
                   children: [
                     Expanded(
@@ -410,21 +422,23 @@ class _StudyFocusScreenState extends State<StudyFocusScreen> {
                         icon: _isRunning
                             ? Icons.pause_rounded
                             : Icons.play_arrow_rounded,
-                        color: _isRunning ? AppTheme.warningOrange : AppTheme.primaryIndigo,
+                        color: _isRunning
+                            ? ax.tone(AstryxTone.warning).solid
+                            : ax.accent,
                         onPressed: _toggleTimer,
                       ),
                     ),
                     if (_isRunning || _remainingSeconds < totalSeconds) ...[
                       const SizedBox(width: 12),
-                      IconButton.filledTonal(
-                        icon: const Icon(Icons.check_rounded),
-                        tooltip: 'Mark Done Early',
-                        onPressed: _onSessionComplete,
-                        style: IconButton.styleFrom(
-                          backgroundColor:
-                              AppTheme.successGreen.withValues(alpha: 0.15),
-                          foregroundColor: AppTheme.successGreen,
-                          padding: const EdgeInsets.all(14),
+                      AstryxCard(
+                        variant: AstryxCardVariant.tinted,
+                        tone: AstryxTone.success,
+                        padding: const EdgeInsets.all(10),
+                        borderRadius: AstryxRadius.element,
+                        onTap: _onSessionComplete,
+                        child: Icon(
+                          Icons.check_rounded,
+                          color: ax.tone(AstryxTone.success).solid,
                         ),
                       ),
                     ],

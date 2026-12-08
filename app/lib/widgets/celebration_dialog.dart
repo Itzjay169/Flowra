@@ -4,7 +4,7 @@ library;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flowra/utils/theme.dart';
+import 'package:flowra/design_system/astryx.dart';
 
 /// Shows a celebratory success dialog when a task or focus/study session completes.
 Future<void> showCelebrationDialog({
@@ -70,6 +70,10 @@ class _CelebrationDialogState extends State<_CelebrationDialog>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final ax = AstryxThemeData.of(context);
+    final successTone = ax.tone(AstryxTone.success);
+    final accentTone = ax.tone(AstryxTone.accent);
+    final warnTone = ax.tone(AstryxTone.warning);
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -84,138 +88,138 @@ class _CelebrationDialogState extends State<_CelebrationDialog>
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) => CustomPaint(
-                  painter: _ConfettiPainter(_controller.value),
+                  painter: _ConfettiPainter(_controller.value, ax),
                 ),
               ),
             ),
           // Main Card
-          Card(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(28),
-              side: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
-            ),
-            elevation: 8,
-            color: Theme.of(context).cardColor,
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Success Trophy / Icon
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: AppTheme.successGreen.withAlpha(30),
-                      shape: BoxShape.circle,
+          AstryxCard(
+            elevation: AstryxElevation.high,
+            borderRadius: AstryxRadius.page,
+            customBorderColor: ax.isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : accentTone.border,
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AstryxBadge(
+                  label: 'SESSION COMPLETE',
+                  tone: AstryxTone.success,
+                  isCompact: true,
+                  showStatusDot: true,
+                ),
+                const SizedBox(height: 16),
+                // Success Trophy / Icon
+                Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: successTone.muted,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: successTone.border, width: 1.5),
+                  ),
+                  child: Icon(
+                    Icons.emoji_events_rounded,
+                    color: successTone.solid,
+                    size: 42,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  widget.title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: ax.textPrimary,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  widget.subtitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: ax.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                // Metrics Summary Row
+                if (widget.durationMinutes != null ||
+                    widget.blockedAttempts != null)
+                  AstryxCard(
+                    variant: AstryxCardVariant.tinted,
+                    tone: AstryxTone.accent,
+                    borderRadius: AstryxRadius.container,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
                     ),
-                    child: const Icon(
-                      Icons.emoji_events_rounded,
-                      color: AppTheme.successGreen,
-                      size: 44,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        if (widget.durationMinutes != null)
+                          Column(
+                            children: [
+                              Text(
+                                '${widget.durationMinutes}m',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: accentTone.solid,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Focused Time',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: ax.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (widget.blockedAttempts != null)
+                          Column(
+                            children: [
+                              Text(
+                                '${widget.blockedAttempts}',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: warnTone.solid,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Distractions Blocked',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: ax.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    widget.title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.subtitle,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey[500],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // Metrics Summary Row
-                  if (widget.durationMinutes != null ||
-                      widget.blockedAttempts != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryIndigo.withAlpha(20),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          if (widget.durationMinutes != null)
-                            Column(
-                              children: [
-                                Text(
-                                  '${widget.durationMinutes}m',
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.primaryIndigo,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Focused Time',
-                                  style: TextStyle(
-                                      fontSize: 11, color: Colors.grey[500]),
-                                ),
-                              ],
-                            ),
-                          if (widget.blockedAttempts != null)
-                            Column(
-                              children: [
-                                Text(
-                                  '${widget.blockedAttempts}',
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.warningOrange,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Distractions Blocked',
-                                  style: TextStyle(
-                                      fontSize: 11, color: Colors.grey[500]),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 24),
-                  // Primary Action Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        widget.onConfirm?.call();
-                        Navigator.pop(context);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryIndigo,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: const Text(
-                        'Awesome!',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                const SizedBox(height: 24),
+                // Primary Action Button
+                AstryxButton(
+                  label: 'Awesome!',
+                  isFullWidth: true,
+                  size: AstryxButtonSize.lg,
+                  onPressed: () {
+                    widget.onConfirm?.call();
+                    Navigator.pop(context);
+                  },
+                ),
+              ],
             ),
           ),
         ],
@@ -226,23 +230,31 @@ class _CelebrationDialogState extends State<_CelebrationDialog>
 
 class _ConfettiPainter extends CustomPainter {
   final double progress;
+  final AstryxThemeData ax;
   static final Random _rng = Random(42);
 
-  _ConfettiPainter(this.progress);
+  _ConfettiPainter(this.progress, this.ax);
+
+  List<Color> get _palette => [
+        ax.accent,
+        ax.tone(AstryxTone.success).solid,
+        ax.tone(AstryxTone.warning).solid,
+        ax.tone(AstryxTone.pink).solid,
+        ax.tone(AstryxTone.yellow).solid,
+        ax.tone(AstryxTone.cyan).solid,
+      ];
 
   static final List<_Particle> _particles = List.generate(40, (i) {
     final angle = _rng.nextDouble() * 2 * pi;
     final speed = 120 + _rng.nextDouble() * 160;
-    final color = [
-      AppTheme.primaryIndigo,
-      AppTheme.successGreen,
-      AppTheme.warningOrange,
-      Colors.pinkAccent,
-      Colors.amber,
-      Colors.cyanAccent,
-    ][_rng.nextInt(6)];
+    final colorIndex = _rng.nextInt(6);
     final size = 4.0 + _rng.nextDouble() * 5.0;
-    return _Particle(angle: angle, speed: speed, color: color, size: size);
+    return _Particle(
+      angle: angle,
+      speed: speed,
+      colorIndex: colorIndex,
+      size: size,
+    );
   });
 
   @override
@@ -251,6 +263,7 @@ class _ConfettiPainter extends CustomPainter {
 
     final center = Offset(size.width / 2, size.height / 2);
     final paint = Paint()..style = PaintingStyle.fill;
+    final palette = _palette;
 
     for (final p in _particles) {
       final distance = p.speed * progress;
@@ -258,7 +271,7 @@ class _ConfettiPainter extends CustomPainter {
       final y = center.dy + sin(p.angle) * distance + (progress * progress * 80);
       final alpha = ((1.0 - progress) * 255).toInt().clamp(0, 255);
 
-      paint.color = p.color.withAlpha(alpha);
+      paint.color = palette[p.colorIndex].withAlpha(alpha);
       canvas.drawCircle(Offset(x, y), p.size * (1.0 - (progress * 0.5)), paint);
     }
   }
@@ -271,13 +284,13 @@ class _ConfettiPainter extends CustomPainter {
 class _Particle {
   final double angle;
   final double speed;
-  final Color color;
+  final int colorIndex;
   final double size;
 
   const _Particle({
     required this.angle,
     required this.speed,
-    required this.color,
+    required this.colorIndex,
     required this.size,
   });
 }

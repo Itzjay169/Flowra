@@ -189,8 +189,8 @@ class _FlowraAppState extends State<FlowraApp> {
       navigatorKey: _navigatorKey,
       title: 'Flowra',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme(),
-      darkTheme: AppTheme.darkTheme(),
+      theme: AppTheme.lightTheme(settings.astryxPreset),
+      darkTheme: AppTheme.darkTheme(settings.astryxPreset),
       themeMode: settings.themeMode,
       home: settingsService.isOnboardingComplete
           ? const MainShell()

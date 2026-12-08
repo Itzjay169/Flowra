@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flowra/design_system/astryx_tokens.dart';
 import 'package:flowra/utils/constants.dart';
 
 class SettingsService {
@@ -64,6 +65,16 @@ class SettingsService {
       _ => 'system',
     };
     return _p.setString(AppConstants.keyThemeMode, value);
+  }
+
+  // Astryx theme preset
+  AstryxThemePreset get astryxPreset {
+    final value = _p.getString(AppConstants.keyAstryxTheme);
+    return AstryxThemePreset.fromKey(value);
+  }
+
+  Future<void> setAstryxPreset(AstryxThemePreset preset) {
+    return _p.setString(AppConstants.keyAstryxTheme, preset.key);
   }
 
   // Pre-alert

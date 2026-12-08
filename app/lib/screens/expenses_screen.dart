@@ -1,16 +1,16 @@
-/// Expenses screen with expense list, category breakdown, and charts.
+/// Expenses screen with expense list, category breakdown, and charts — Astryx edition.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/models/expense.dart';
 import 'package:flowra/providers/expense_provider.dart';
 import 'package:flowra/providers/settings_provider.dart';
 import 'package:flowra/screens/add_edit_expense_screen.dart';
 import 'package:flowra/utils/constants.dart';
 import 'package:flowra/utils/helpers.dart';
-import 'package:flowra/utils/theme.dart';
 import 'package:flowra/widgets/common_widgets.dart';
 
 class ExpensesScreen extends StatefulWidget {
@@ -24,6 +24,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedCategory = 'All';
+  ExpenseGroupBy _groupBy = ExpenseGroupBy.day;
 
   @override
   void initState() {
@@ -33,8 +34,6 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     });
   }
 
-  ExpenseGroupBy _groupBy = ExpenseGroupBy.day;
-
   @override
   void dispose() {
     _searchController.dispose();
@@ -43,39 +42,39 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   Widget _buildGroupSegmentedControl() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: SizedBox(
-        width: double.infinity,
-        child: SegmentedButton<ExpenseGroupBy>(
-          segments: const [
-            ButtonSegment(
-              value: ExpenseGroupBy.day,
-              label: Text('Day'),
-              icon: Icon(Icons.calendar_view_day_rounded, size: 16),
-            ),
-            ButtonSegment(
-              value: ExpenseGroupBy.week,
-              label: Text('Week'),
-              icon: Icon(Icons.calendar_view_week_rounded, size: 16),
-            ),
-            ButtonSegment(
-              value: ExpenseGroupBy.month,
-              label: Text('Month'),
-              icon: Icon(Icons.calendar_view_month_rounded, size: 16),
-            ),
-          ],
-          selected: {_groupBy},
-          onSelectionChanged: (Set<ExpenseGroupBy> newSelection) {
-            setState(() {
-              _groupBy = newSelection.first;
-            });
-          },
-        ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.xs,
+      ),
+      child: AstryxSegmentedControl<ExpenseGroupBy>(
+        value: _groupBy,
+        onChanged: (val) => setState(() => _groupBy = val),
+        segments: const [
+          AstryxSegment(
+            value: ExpenseGroupBy.day,
+            label: 'Day',
+            icon: Icons.calendar_view_day_rounded,
+          ),
+          AstryxSegment(
+            value: ExpenseGroupBy.week,
+            label: 'Week',
+            icon: Icons.calendar_view_week_rounded,
+          ),
+          AstryxSegment(
+            value: ExpenseGroupBy.month,
+            label: 'Month',
+            icon: Icons.calendar_view_month_rounded,
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildGroupHeader(ExpenseGroup group, String symbol, bool isDark) {
+  Widget _buildGroupHeader(
+    ExpenseGroup group,
+    String symbol,
+    AstryxThemeData ax,
+  ) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Row(
@@ -87,24 +86,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: isDark ? Colors.grey[300] : Colors.grey[700],
+                color: ax.textSecondary,
               ),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryIndigo.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              CurrencyHelper.format(group.total, symbol),
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.primaryIndigo,
-              ),
-            ),
+          AstryxBadge(
+            label: CurrencyHelper.format(group.total, symbol),
+            tone: AstryxTone.accent,
+            isCompact: true,
           ),
         ],
       ),
@@ -115,8 +104,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   Widget build(BuildContext context) {
     final expenseProvider = context.watch<ExpenseProvider>();
     final settings = context.watch<SettingsProvider>();
+    final ax = AstryxThemeData.of(context);
     final symbol = settings.currencySymbol;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -138,7 +127,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         value: CurrencyHelper.format(
                             expenseProvider.todayTotal, symbol),
                         icon: Icons.today_rounded,
-                        color: AppTheme.warningOrange,
+                        color: ax.tone(AstryxTone.orange).solid,
                       ),
                     ),
                     Expanded(
@@ -147,7 +136,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         value: CurrencyHelper.formatCompact(
                             expenseProvider.monthTotal, symbol),
                         icon: Icons.calendar_month_rounded,
-                        color: AppTheme.dangerRed,
+                        color: ax.tone(AstryxTone.error).solid,
                       ),
                     ),
                   ],
@@ -173,7 +162,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   title: 'By Category',
                   height: 220,
                   chart: _buildPieChart(
-                      expenseProvider.categoryTotals, expenseProvider.monthTotal),
+                    expenseProvider.categoryTotals,
+                    expenseProvider.monthTotal,
+                    ax,
+                  ),
                 ),
               ),
 
@@ -184,7 +176,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   title: 'Last 30 Days Trend',
                   height: 180,
                   chart: _buildTrendChart(
-                      expenseProvider.dailyTrend, isDark, symbol),
+                      expenseProvider.dailyTrend, ax, symbol),
                 ),
               ),
 
@@ -201,7 +193,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           label: 'Top Category',
                           value: expenseProvider.topCategory,
                           icon: Icons.category_rounded,
-                          color: AppTheme.primaryIndigo,
+                          color: ax.accent,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -210,7 +202,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           label: 'Most Expensive Day',
                           value: expenseProvider.getMostExpensiveDay(),
                           icon: Icons.trending_up_rounded,
-                          color: AppTheme.dangerRed,
+                          color: ax.tone(AstryxTone.error).solid,
                         ),
                       ),
                     ],
@@ -225,9 +217,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 children: [
                   const SectionHeader(title: 'Expenses'),
                   _buildGroupSegmentedControl(),
+                  const SizedBox(height: AstryxSpacing.xs),
                   // Search bar
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
@@ -242,34 +236,55 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 },
                               )
                             : null,
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
                       ),
                       onChanged: (v) => setState(() => _searchQuery = v.trim()),
                     ),
                   ),
-                  // Category chips
+                  // Category pills
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     child: Row(
-                      children: ['All', ...AppConstants.expenseCategories].map((cat) {
+                      children:
+                          ['All', ...AppConstants.expenseCategories].map((cat) {
                         final isSelected = _selectedCategory == cat;
                         return Padding(
                           padding: const EdgeInsets.only(right: 6),
-                          child: FilterChip(
-                            label: Text(cat),
-                            selected: isSelected,
-                            onSelected: (_) =>
+                          child: GestureDetector(
+                            onTap: () =>
                                 setState(() => _selectedCategory = cat),
-                            selectedColor:
-                                AppTheme.primaryIndigo.withValues(alpha: 0.2),
-                            labelStyle: TextStyle(
-                              fontSize: 12,
-                              fontWeight:
-                                  isSelected ? FontWeight.w700 : FontWeight.w500,
-                              color: isSelected ? AppTheme.primaryIndigo : null,
+                            child: AnimatedContainer(
+                              duration: AstryxMotion.fast,
+                              curve: AstryxMotion.standard,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSelected ? ax.accent : ax.bgCard,
+                                borderRadius:
+                                    BorderRadius.circular(AstryxRadius.full),
+                                border: Border.all(
+                                  color: isSelected ? ax.accent : ax.border,
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Text(
+                                cat,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? ax.onAccent
+                                      : ax.textSecondary,
+                                ),
+                              ),
                             ),
                           ),
                         );
@@ -330,7 +345,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               final groups = expenseProvider.groupExpenses(filtered, _groupBy);
               final items = <Widget>[];
               for (final group in groups) {
-                items.add(_buildGroupHeader(group, symbol, isDark));
+                items.add(_buildGroupHeader(group, symbol, ax));
                 for (final expense in group.expenses) {
                   items.add(ExpenseCard(
                     expense: expense,
@@ -364,16 +379,19 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   Widget _buildPieChart(
-      Map<String, double> categories, double total) {
+    Map<String, double> categories,
+    double total,
+    AstryxThemeData ax,
+  ) {
     final colors = [
-      Colors.orange,
-      Colors.blue,
-      AppTheme.primaryIndigo,
-      Colors.teal,
-      Colors.pink,
-      Colors.purple,
-      AppTheme.dangerRed,
-      Colors.grey,
+      ax.tone(AstryxTone.orange).solid,
+      ax.tone(AstryxTone.blue).solid,
+      ax.accent,
+      ax.tone(AstryxTone.teal).solid,
+      ax.tone(AstryxTone.pink).solid,
+      ax.tone(AstryxTone.purple).solid,
+      ax.tone(AstryxTone.error).solid,
+      ax.textSecondary,
     ];
 
     final sections = <PieChartSectionData>[];
@@ -386,8 +404,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         title: '${percent.toStringAsFixed(0)}%',
         titleStyle: const TextStyle(
             fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
-        radius: 55,
-        titlePositionPercentageOffset: 0.55,
+        radius: 54,
+        titlePositionPercentageOffset: 0.56,
       ));
       i++;
     }
@@ -399,7 +417,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           child: PieChart(
             PieChartData(
               sections: sections,
-              centerSpaceRadius: 32,
+              centerSpaceRadius: 34,
               sectionsSpace: 2,
             ),
           ),
@@ -417,18 +435,18 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   child: Row(
                     children: [
                       Container(
-                        width: 10,
-                        height: 10,
+                        width: 9,
+                        height: 9,
                         decoration: BoxDecoration(
                           color: colors[j % colors.length],
                           shape: BoxShape.circle,
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 7),
                       Expanded(
                         child: Text(
                           categories.keys.elementAt(j),
-                          style: const TextStyle(fontSize: 12),
+                          style: TextStyle(fontSize: 12, color: ax.textPrimary),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -443,7 +461,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   Widget _buildTrendChart(
-      List<Map<String, dynamic>> trend, bool isDark, String symbol) {
+      List<Map<String, dynamic>> trend, AstryxThemeData ax, String symbol) {
     if (trend.isEmpty) return const SizedBox.shrink();
 
     final spots = <FlSpot>[];
@@ -460,13 +478,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           LineChartBarData(
             spots: spots,
             isCurved: true,
-            color: AppTheme.primaryIndigo,
+            color: ax.accent,
             barWidth: 2.5,
             isStrokeCapRound: true,
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
-              color: AppTheme.primaryIndigo.withValues(alpha: 0.1),
+              color: ax.accent.withValues(alpha: 0.12),
             ),
           ),
         ],
@@ -509,6 +527,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   Future<void> _deleteExpense(Expense expense) async {
+    final ax = AstryxThemeData.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -519,11 +538,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          AstryxButton(
+            label: 'Delete',
+            variant: AstryxButtonVariant.destructive,
+            size: AstryxButtonSize.sm,
+            customColor: ax.tone(AstryxTone.error).solid,
             onPressed: () => Navigator.pop(ctx, true),
-            style:
-                ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRed),
-            child: const Text('Delete'),
           ),
         ],
       ),
@@ -549,21 +569,40 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(height: 8),
-            Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
-            const SizedBox(height: 2),
-            Text(value,
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          ],
-        ),
+    final ax = AstryxThemeData.of(context);
+
+    return AstryxCard(
+      padding: const EdgeInsets.all(AstryxSpacing.md + 2),
+      elevation: AstryxElevation.low,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: ax.isDark ? 0.18 : 0.12),
+              borderRadius: BorderRadius.circular(AstryxRadius.inner + 2),
+            ),
+            child: Icon(icon, color: color, size: 17),
+          ),
+          const SizedBox(height: AstryxSpacing.sm + 2),
+          Text(
+            label,
+            style: TextStyle(fontSize: 12, color: ax.textSecondary),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: ax.textPrimary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

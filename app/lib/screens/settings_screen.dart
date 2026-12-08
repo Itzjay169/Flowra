@@ -1,9 +1,10 @@
-/// Settings screen with notification, theme, budget, export, and about options.
+/// Settings screen with Astryx grouped sections and live Astryx palette switcher.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/providers/settings_provider.dart';
 import 'package:flowra/providers/task_provider.dart';
 import 'package:flowra/providers/expense_provider.dart';
@@ -14,7 +15,6 @@ import 'package:flowra/screens/study_lock_screen.dart';
 import 'package:flowra/services/app_version_service.dart';
 import 'package:flowra/utils/constants.dart';
 import 'package:flowra/utils/helpers.dart';
-import 'package:flowra/utils/theme.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -22,216 +22,392 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ax = AstryxThemeData.of(context);
+    final isDark = ax.isDark;
+    final successColor = ax.tone(AstryxTone.success).solid;
+    final warningColor = ax.tone(AstryxTone.warning).solid;
+    final errorColor = ax.tone(AstryxTone.error).solid;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.fromLTRB(
+          AstryxSpacing.base,
+          AstryxSpacing.sm,
+          AstryxSpacing.base,
+          40,
+        ),
         children: [
           // ─── Notifications ──────────────────────────────────────
-          _SectionTitle('Notifications'),
-          _SettingsTile(
-            icon: Icons.notifications_rounded,
-            title: 'Notification Permission',
-            subtitle: settings.hasNotificationPermission
-                ? 'Enabled ✓'
-                : 'Disabled — tap to enable',
-            trailing: Icon(
-              settings.hasNotificationPermission
-                  ? Icons.check_circle_rounded
-                  : Icons.warning_rounded,
-              color: settings.hasNotificationPermission
-                  ? AppTheme.successGreen
-                  : AppTheme.warningOrange,
-            ),
-            onTap: () async {
-              if (!settings.hasNotificationPermission) {
-                final granted = await settings.requestNotificationPermission();
-                if (granted && context.mounted) {
-                  await context.read<TaskProvider>().rescheduleAllNotifications();
-                }
-              }
-            },
-          ),
-          _SettingsTile(
-            icon: Icons.alarm_rounded,
-            title: 'Exact Alarm Permission',
-            subtitle: settings.hasExactAlarmPermission
-                ? 'Allowed ✓'
-                : 'Not allowed — reminders may be delayed',
-            trailing: Icon(
-              settings.hasExactAlarmPermission
-                  ? Icons.check_circle_rounded
-                  : Icons.warning_rounded,
-              color: settings.hasExactAlarmPermission
-                  ? AppTheme.successGreen
-                  : AppTheme.warningOrange,
-            ),
-            onTap: () async {
-              if (!settings.hasExactAlarmPermission) {
-                final granted = await settings.requestExactAlarmPermission();
-                if (granted && context.mounted) {
-                  await context.read<TaskProvider>().rescheduleAllNotifications();
-                }
-              }
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.alarm_add_rounded),
-            title: const Text('Pre-alert before tasks'),
-            subtitle:
-                Text('${settings.preAlertMinutes} minutes before start time'),
-            value: settings.preAlertEnabled,
-            onChanged: (v) => settings.setPreAlertEnabled(v),
-          ),
-          if (settings.preAlertEnabled)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: DropdownButtonFormField<int>(
-                initialValue: settings.preAlertMinutes,
-                decoration: const InputDecoration(
-                  labelText: 'Pre-alert time',
-                  prefixIcon: Icon(Icons.timer_rounded),
+          const _SectionTitle('Notifications'),
+          AstryxCard(
+            padding: EdgeInsets.zero,
+            elevation: AstryxElevation.low,
+            child: Column(
+              children: [
+                AstryxItem(
+                  icon: Icons.notifications_rounded,
+                  iconColor: settings.hasNotificationPermission
+                      ? successColor
+                      : warningColor,
+                  title: 'Notification Permission',
+                  subtitle: settings.hasNotificationPermission
+                      ? 'Enabled'
+                      : 'Disabled — tap to enable',
+                  trailing: AstryxBadge(
+                    label:
+                        settings.hasNotificationPermission ? 'Enabled' : 'Fix',
+                    tone: settings.hasNotificationPermission
+                        ? AstryxTone.success
+                        : AstryxTone.warning,
+                    isCompact: true,
+                  ),
+                  onTap: () async {
+                    if (!settings.hasNotificationPermission) {
+                      final granted =
+                          await settings.requestNotificationPermission();
+                      if (granted && context.mounted) {
+                        await context
+                            .read<TaskProvider>()
+                            .rescheduleAllNotifications();
+                      }
+                    }
+                  },
                 ),
-                items: [5, 10, 15]
-                    .map((m) => DropdownMenuItem(
-                        value: m, child: Text('$m minutes before')))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) settings.setPreAlertMinutes(v);
-                },
-              ),
-            ),
-          const SizedBox(height: 8),
-          // DND guidance
-          Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.do_not_disturb_on_rounded,
-                      color: AppTheme.warningOrange, size: 20),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'To receive sound during silent mode, allow Flowra under Do Not Disturb exceptions or allow Alarms & reminders in Settings → Apps → Flowra → Notifications.',
-                      style: TextStyle(
-                          fontSize: 13, color: Colors.grey[500], height: 1.4),
+                const AstryxDivider(indent: 62),
+                AstryxItem(
+                  icon: Icons.alarm_rounded,
+                  iconColor: settings.hasExactAlarmPermission
+                      ? successColor
+                      : warningColor,
+                  title: 'Exact Alarm Permission',
+                  subtitle: settings.hasExactAlarmPermission
+                      ? 'Allowed'
+                      : 'Not allowed — reminders may be delayed',
+                  trailing: AstryxBadge(
+                    label:
+                        settings.hasExactAlarmPermission ? 'Allowed' : 'Fix',
+                    tone: settings.hasExactAlarmPermission
+                        ? AstryxTone.success
+                        : AstryxTone.warning,
+                    isCompact: true,
+                  ),
+                  onTap: () async {
+                    if (!settings.hasExactAlarmPermission) {
+                      final granted =
+                          await settings.requestExactAlarmPermission();
+                      if (granted && context.mounted) {
+                        await context
+                            .read<TaskProvider>()
+                            .rescheduleAllNotifications();
+                      }
+                    }
+                  },
+                ),
+                const AstryxDivider(indent: 62),
+                AstryxItem(
+                  icon: Icons.alarm_add_rounded,
+                  title: 'Pre-alert before tasks',
+                  subtitle: '${settings.preAlertMinutes} minutes before start time',
+                  onTap: () =>
+                      settings.setPreAlertEnabled(!settings.preAlertEnabled),
+                  trailing: Switch.adaptive(
+                    value: settings.preAlertEnabled,
+                    onChanged: (v) => settings.setPreAlertEnabled(v),
+                  ),
+                ),
+                if (settings.preAlertEnabled) ...[
+                  const AstryxDivider(indent: 62),
+                  Padding(
+                    padding: const EdgeInsets.all(AstryxSpacing.md),
+                    child: DropdownButtonFormField<int>(
+                      initialValue: settings.preAlertMinutes,
+                      decoration: const InputDecoration(
+                        labelText: 'Pre-alert time',
+                        prefixIcon: Icon(Icons.timer_rounded),
+                      ),
+                      items: [5, 10, 15]
+                          .map((m) => DropdownMenuItem(
+                              value: m, child: Text('$m minutes before')))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) settings.setPreAlertMinutes(v);
+                      },
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
+          ),
+          const SizedBox(height: AstryxSpacing.sm),
+          const AstryxBanner(
+            tone: AstryxTone.warning,
+            icon: Icons.do_not_disturb_on_rounded,
+            title: 'Silent / Do Not Disturb Tip',
+            description:
+                'To receive sound during silent mode, allow Flowra under Do Not Disturb exceptions or allow Alarms & reminders in Settings → Apps → Flowra → Notifications.',
+            isCollapsible: true,
           ),
 
           // ─── Study Lock ─────────────────────────────────────────
-          _SectionTitle('Distraction Blocker'),
-          _SettingsTile(
-            icon: Icons.lock_clock_rounded,
-            title: 'Study Lock',
-            subtitle: 'Configure blocked apps & full-screen focus shield',
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const StudyLockScreen()),
+          const _SectionTitle('Distraction Blocker'),
+          AstryxCard(
+            padding: EdgeInsets.zero,
+            elevation: AstryxElevation.low,
+            child: AstryxItem(
+              icon: Icons.lock_clock_rounded,
+              iconColor: ax.tone(AstryxTone.purple).icon,
+              title: 'Study Lock',
+              subtitle: 'Configure blocked apps & full-screen focus shield',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StudyLockScreen()),
+              ),
             ),
           ),
 
           // ─── Profile ────────────────────────────────────────────
-          _SectionTitle('Profile'),
-          _SettingsTile(
-            icon: Icons.person_rounded,
-            title: 'Name',
-            subtitle: settings.userName.isNotEmpty
-                ? settings.userName
-                : 'Not set — tap to add',
-            onTap: () => _showNameDialog(context, settings),
-          ),
-          _SettingsTile(
-            icon: Icons.badge_rounded,
-            title: 'Role',
-            subtitle: settings.userRole,
-            onTap: () => _showRoleDialog(context, settings),
+          const _SectionTitle('Profile'),
+          AstryxCard(
+            padding: EdgeInsets.zero,
+            elevation: AstryxElevation.low,
+            child: Column(
+              children: [
+                AstryxItem(
+                  icon: Icons.person_rounded,
+                  title: 'Name',
+                  subtitle: settings.userName.isNotEmpty
+                      ? settings.userName
+                      : 'Not set — tap to add',
+                  onTap: () => _showNameDialog(context, settings),
+                ),
+                const AstryxDivider(indent: 62),
+                AstryxItem(
+                  icon: Icons.badge_rounded,
+                  title: 'Role',
+                  subtitle: settings.userRole,
+                  onTap: () => _showRoleDialog(context, settings),
+                ),
+              ],
+            ),
           ),
 
           // ─── Appearance ─────────────────────────────────────────
-          _SectionTitle('Appearance'),
-          _SettingsTile(
-            icon: isDark
-                ? Icons.dark_mode_rounded
-                : Icons.light_mode_rounded,
-            title: 'Theme',
-            subtitle: switch (settings.themeMode) {
-              ThemeMode.light => 'Light mode',
-              ThemeMode.dark => 'Dark mode',
-              _ => 'System default',
-            },
-            onTap: () => _showThemeDialog(context, settings),
+          const _SectionTitle('Appearance'),
+          AstryxCard(
+            padding: EdgeInsets.zero,
+            elevation: AstryxElevation.low,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AstryxItem(
+                  icon: isDark
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  title: 'Theme',
+                  subtitle: switch (settings.themeMode) {
+                    ThemeMode.light => 'Light mode',
+                    ThemeMode.dark => 'Dark mode',
+                    _ => 'System default',
+                  },
+                  onTap: () => _showThemeDialog(context, settings),
+                ),
+                const AstryxDivider(indent: 62),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AstryxSpacing.md + 2,
+                    AstryxSpacing.md,
+                    AstryxSpacing.md + 2,
+                    AstryxSpacing.md + 2,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'Astryx Design Palette',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: ax.textPrimary,
+                            ),
+                          ),
+                          const Spacer(),
+                          AstryxBadge(
+                            label: settings.astryxPreset.displayName,
+                            tone: AstryxTone.accent,
+                            isCompact: true,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AstryxSpacing.sm),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        child: Row(
+                          children: AstryxThemePreset.values.map((preset) {
+                            final selected = settings.astryxPreset == preset;
+                            final previewData = AstryxThemeData.forPresetStatic(
+                              preset,
+                              ax.brightness,
+                            );
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: GestureDetector(
+                                onTap: () => settings.setAstryxPreset(preset),
+                                child: AnimatedContainer(
+                                  duration: AstryxMotion.fast,
+                                  curve: AstryxMotion.standard,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? previewData.accentMuted
+                                        : ax.bgMuted,
+                                    borderRadius: BorderRadius.circular(
+                                        AstryxRadius.element),
+                                    border: Border.all(
+                                      color: selected
+                                          ? previewData.accent
+                                          : ax.border,
+                                      width: selected ? 1.5 : 1.0,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 14,
+                                        height: 14,
+                                        decoration: BoxDecoration(
+                                          color: previewData.accent,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: previewData.bgCard,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        preset.displayName
+                                            .replaceFirst('Astryx ', '')
+                                            .replaceFirst('Flowra ', ''),
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: ax.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
 
           // ─── Budget & Currency ──────────────────────────────────
-          _SectionTitle('Budget & Currency'),
-          _SettingsTile(
-            icon: Icons.currency_exchange_rounded,
-            title: 'Currency',
-            subtitle:
-                '${settings.currencySymbol} (${settings.currencyCode})',
-            onTap: () => _showCurrencyDialog(context, settings),
-          ),
-          _SettingsTile(
-            icon: Icons.savings_rounded,
-            title: 'Monthly Budget',
-            subtitle: settings.monthlyBudget > 0
-                ? CurrencyHelper.format(
-                    settings.monthlyBudget, settings.currencySymbol)
-                : 'Not set',
-            onTap: () => _showBudgetDialog(context, settings),
+          const _SectionTitle('Budget & Currency'),
+          AstryxCard(
+            padding: EdgeInsets.zero,
+            elevation: AstryxElevation.low,
+            child: Column(
+              children: [
+                AstryxItem(
+                  icon: Icons.currency_exchange_rounded,
+                  title: 'Currency',
+                  subtitle:
+                      '${settings.currencySymbol} (${settings.currencyCode})',
+                  onTap: () => _showCurrencyDialog(context, settings),
+                ),
+                const AstryxDivider(indent: 62),
+                AstryxItem(
+                  icon: Icons.savings_rounded,
+                  iconColor: ax.tone(AstryxTone.success).solid,
+                  title: 'Monthly Budget',
+                  subtitle: settings.monthlyBudget > 0
+                      ? CurrencyHelper.format(
+                          settings.monthlyBudget, settings.currencySymbol)
+                      : 'Not set',
+                  onTap: () => _showBudgetDialog(context, settings),
+                ),
+              ],
+            ),
           ),
 
           // ─── Data Management ────────────────────────────────────
-          _SectionTitle('Data'),
-          _SettingsTile(
-            icon: Icons.download_rounded,
-            title: 'Export Expenses as CSV',
-            subtitle: 'Save to phone storage',
-            onTap: () => _exportData(context),
-          ),
-          _SettingsTile(
-            icon: Icons.delete_forever_rounded,
-            title: 'Clear All Data',
-            subtitle: 'Delete all tasks, expenses, and budgets',
-            titleColor: AppTheme.dangerRed,
-            onTap: () => _clearData(context),
+          const _SectionTitle('Data'),
+          AstryxCard(
+            padding: EdgeInsets.zero,
+            elevation: AstryxElevation.low,
+            child: Column(
+              children: [
+                AstryxItem(
+                  icon: Icons.download_rounded,
+                  title: 'Export Expenses as CSV',
+                  subtitle: 'Save to phone storage',
+                  onTap: () => _exportData(context),
+                ),
+                const AstryxDivider(indent: 62),
+                AstryxItem(
+                  icon: Icons.delete_forever_rounded,
+                  iconColor: errorColor,
+                  title: 'Clear All Data',
+                  subtitle: 'Delete all tasks, expenses, and budgets',
+                  titleColor: errorColor,
+                  onTap: () => _clearData(context),
+                ),
+              ],
+            ),
           ),
 
           // ─── About ─────────────────────────────────────────────
-          _SectionTitle('About'),
-          _SettingsTile(
-            icon: Icons.person_rounded,
-            title: 'About the Developer',
-            subtitle: 'Connect & support',
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const DonationScreen()),
+          const _SectionTitle('About'),
+          AstryxCard(
+            padding: EdgeInsets.zero,
+            elevation: AstryxElevation.low,
+            child: Column(
+              children: [
+                AstryxItem(
+                  icon: Icons.favorite_rounded,
+                  iconColor: ax.tone(AstryxTone.pink).solid,
+                  title: 'About the Developer',
+                  subtitle: 'Connect & support',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DonationScreen()),
+                  ),
+                ),
+                const AstryxDivider(indent: 62),
+                FutureBuilder<String>(
+                  future: AppVersionService.getFullVersionString(),
+                  initialData: AppVersionService.currentVersionString,
+                  builder: (context, snapshot) {
+                    final versionStr =
+                        snapshot.data ?? AppVersionService.currentVersionString;
+                    return AstryxItem(
+                      icon: Icons.info_rounded,
+                      title: 'About Flowra',
+                      subtitle: versionStr,
+                      onTap: () => _showAboutDialog(context, versionStr),
+                    );
+                  },
+                ),
+              ],
             ),
-          ),
-          FutureBuilder<String>(
-            future: AppVersionService.getFullVersionString(),
-            initialData: AppVersionService.currentVersionString,
-            builder: (context, snapshot) {
-              final versionStr =
-                  snapshot.data ?? AppVersionService.currentVersionString;
-              return _SettingsTile(
-                icon: Icons.info_rounded,
-                title: 'About Flowra',
-                subtitle: versionStr,
-                onTap: () => _showAboutDialog(context, versionStr),
-              );
-            },
           ),
         ],
       ),
@@ -258,15 +434,13 @@ class SettingsScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          AstryxButton(
+            label: 'Save',
+            size: AstryxButtonSize.sm,
             onPressed: () {
               settings.setUserName(controller.text.trim());
               Navigator.pop(ctx);
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryIndigo,
-            ),
-            child: const Text('Save'),
           ),
         ],
       ),
@@ -274,6 +448,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showRoleDialog(BuildContext context, SettingsProvider settings) {
+    final ax = AstryxThemeData.of(context);
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -283,8 +458,7 @@ class SettingsScreen extends StatelessWidget {
               (role) => ListTile(
                 title: Text(role),
                 trailing: settings.userRole == role
-                    ? const Icon(Icons.check_rounded,
-                        color: AppTheme.primaryIndigo)
+                    ? Icon(Icons.check_rounded, color: ax.accent)
                     : null,
                 onTap: () {
                   settings.setUserRole(role);
@@ -316,11 +490,12 @@ class SettingsScreen extends StatelessWidget {
 
   Widget _themeOption(BuildContext ctx, SettingsProvider settings,
       ThemeMode mode, String label, IconData icon) {
+    final ax = AstryxThemeData.of(ctx);
     return ListTile(
       leading: Icon(icon),
       title: Text(label),
       trailing: settings.themeMode == mode
-          ? const Icon(Icons.check_rounded, color: AppTheme.primaryIndigo)
+          ? Icon(Icons.check_rounded, color: ax.accent)
           : null,
       onTap: () {
         settings.setThemeMode(mode);
@@ -330,6 +505,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showCurrencyDialog(BuildContext context, SettingsProvider settings) {
+    final ax = AstryxThemeData.of(context);
     showDialog(
       context: context,
       builder: (ctx) => SimpleDialog(
@@ -339,8 +515,7 @@ class SettingsScreen extends StatelessWidget {
               (e) => ListTile(
                 title: Text('${e.value} ${e.key}'),
                 trailing: settings.currencyCode == e.key
-                    ? const Icon(Icons.check_rounded,
-                        color: AppTheme.primaryIndigo)
+                    ? Icon(Icons.check_rounded, color: ax.accent)
                     : null,
                 onTap: () {
                   settings.setCurrency(e.key, e.value);
@@ -380,7 +555,9 @@ class SettingsScreen extends StatelessWidget {
             },
             child: const Text('Clear'),
           ),
-          ElevatedButton(
+          AstryxButton(
+            label: 'Save',
+            size: AstryxButtonSize.sm,
             onPressed: () {
               final amount = double.tryParse(controller.text.trim());
               if (amount != null && amount > 0) {
@@ -388,7 +565,6 @@ class SettingsScreen extends StatelessWidget {
               }
               Navigator.pop(ctx);
             },
-            child: const Text('Save'),
           ),
         ],
       ),
@@ -444,11 +620,11 @@ class SettingsScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          AstryxButton(
+            label: 'Delete Everything',
+            variant: AstryxButtonVariant.destructive,
+            size: AstryxButtonSize.sm,
             onPressed: () => Navigator.pop(ctx, true),
-            style:
-                ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRed),
-            child: const Text('Delete Everything'),
           ),
         ],
       ),
@@ -467,6 +643,7 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showAboutDialog(BuildContext context, [String? versionText]) {
+    final ax = AstryxThemeData.of(context);
     final displayVersion =
         versionText ?? AppVersionService.currentVersionString;
     showDialog(
@@ -478,29 +655,40 @@ class SettingsScreen extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                color: AppTheme.primaryIndigo.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(AstryxRadius.element),
+                color: ax.accentMuted,
+                border: Border.all(color: ax.border, width: 1.0),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AstryxRadius.element),
                 child: Image.asset(
                   AppConstants.vexoraLogoPath,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(
+                  errorBuilder: (_, __, ___) => Icon(
                     Icons.access_time_filled_rounded,
-                    color: AppTheme.primaryIndigo,
+                    color: ax.accent,
                   ),
                 ),
               ),
             ),
             const SizedBox(width: 12),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Flowra', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text(
+                  'Flowra',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: ax.textPrimary,
+                  ),
+                ),
                 Text(
                   'By Vexora Technology',
-                  style: TextStyle(fontSize: 11, color: AppTheme.primaryIndigo, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: ax.accent,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -510,20 +698,22 @@ class SettingsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(displayVersion, style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            Text(
-              AppConstants.appDescription,
-              style: TextStyle(color: Colors.grey[600], height: 1.4),
+            AstryxBadge(
+              label: displayVersion,
+              tone: AstryxTone.accent,
+              isCompact: true,
             ),
             const SizedBox(height: 10),
-            Container(
+            Text(
+              AppConstants.appDescription,
+              style: TextStyle(color: ax.textSecondary, height: 1.4),
+            ),
+            const SizedBox(height: 10),
+            AstryxCard(
+              variant: AstryxCardVariant.tinted,
+              tone: AstryxTone.accent,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryIndigo.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -531,16 +721,16 @@ class SettingsScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.primaryIndigo,
+                      color: ax.accent,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
                     'Lead Developer: Jay',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.primaryIndigo,
+                      color: ax.textPrimary,
                     ),
                   ),
                 ],
@@ -549,12 +739,12 @@ class SettingsScreen extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               '• 100% offline\n• No ads, no tracking\n• No account required\n• Your data stays on your phone',
-              style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+              style: TextStyle(fontSize: 13, color: ax.textSecondary),
             ),
             const SizedBox(height: 8),
             Text(
               AppConstants.copyrightClaim,
-              style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+              style: TextStyle(fontSize: 11, color: ax.textSecondary),
             ),
           ],
         ),
@@ -582,52 +772,18 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ax = AstryxThemeData.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 13,
+          fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: AppTheme.primaryIndigo,
-          letterSpacing: 0.5,
+          color: ax.accent,
+          letterSpacing: 0.4,
         ),
       ),
-    );
-  }
-}
-
-class _SettingsTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final Color? titleColor;
-
-  const _SettingsTile({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.trailing,
-    this.onTap,
-    this.titleColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: titleColor,
-        ),
-      ),
-      subtitle: subtitle != null ? Text(subtitle!) : null,
-      trailing: trailing,
-      onTap: onTap,
     );
   }
 }

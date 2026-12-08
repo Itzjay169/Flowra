@@ -1,13 +1,13 @@
-/// Reusable widgets for Flowra.
+/// Reusable Flowra UI widgets built cleanly on top of Meta Astryx primitives.
 /// TaskCard, ExpenseCard, StatCard, ChartCard, PrimaryButton,
-/// EmptyState, SectionHeader, and PermissionBanner.
+/// EmptyState, SectionHeader, PermissionBanner, BudgetProgressBar, and AnimatedStatusBadge.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flowra/design_system/astryx.dart';
 import 'package:flowra/models/task.dart';
 import 'package:flowra/models/expense.dart';
 import 'package:flowra/utils/helpers.dart';
-import 'package:flowra/utils/theme.dart';
 
 // ─── Task Card ──────────────────────────────────────────────────────────
 
@@ -27,29 +27,29 @@ class TaskCard extends StatelessWidget {
     this.onFocus,
   });
 
-  Color _statusColor(BuildContext context) {
+  AstryxTone _statusTone() {
     switch (task.status) {
       case 'Completed':
-        return AppTheme.successGreen;
+        return AstryxTone.success;
       case 'Running':
-        return AppTheme.studyBlue;
+        return AstryxTone.info;
       case 'Missed':
-        return AppTheme.dangerRed;
+        return AstryxTone.error;
       case 'Skipped':
-        return Colors.grey;
+        return AstryxTone.neutral;
       default:
-        return AppTheme.primaryIndigo;
+        return AstryxTone.accent;
     }
   }
 
-  Color _priorityColor() {
+  AstryxTone _priorityTone() {
     switch (task.priority) {
       case 'Critical':
-        return AppTheme.dangerRed;
+        return AstryxTone.error;
       case 'Important':
-        return AppTheme.warningOrange;
+        return AstryxTone.warning;
       default:
-        return AppTheme.primaryIndigo;
+        return AstryxTone.accent;
     }
   }
 
@@ -70,142 +70,143 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ax = AstryxThemeData.of(context);
+    final statusTone = _statusTone();
+    final statusColors = ax.tone(statusTone);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              // Status indicator
-              Container(
-                width: 4,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: _statusColor(context),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 12),
-              // Task info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    return AstryxCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.xs + 1,
+      ),
+      padding: const EdgeInsets.all(AstryxSpacing.md + 2),
+      elevation: task.isRunning ? AstryxElevation.low : AstryxElevation.none,
+      customBorderColor: task.isRunning ? statusColors.border : null,
+      onTap: onTap,
+      child: Row(
+        children: [
+          // Crisp status indicator bar
+          Container(
+            width: 3.5,
+            height: 50,
+            decoration: BoxDecoration(
+              color: statusColors.solid,
+              borderRadius: BorderRadius.circular(AstryxRadius.full),
+            ),
+          ),
+          const SizedBox(width: AstryxSpacing.md),
+          // Task details column
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            task.title,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              decoration: task.isCompleted
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                              color: task.isCompleted || task.isMissed
-                                  ? (isDark ? Colors.grey[500] : Colors.grey[600])
-                                  : null,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                    if (task.isRunning) ...[
+                      AstryxStatusDot(
+                        tone: statusTone,
+                        color: statusColors.solid,
+                        isPulsing: true,
+                        size: 7,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: Text(
+                        task.title,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          decoration: task.isCompleted
+                              ? TextDecoration.lineThrough
+                              : null,
+                          color: task.isCompleted || task.isMissed
+                              ? ax.textSecondary
+                              : ax.textPrimary,
                         ),
-                        if (task.priority != 'Normal')
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: _priorityColor().withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              task.priority,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: _priorityColor(),
-                              ),
-                            ),
-                          ),
-                      ],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(Icons.access_time_rounded,
-                            size: 14,
-                            color: isDark ? Colors.grey[400] : Colors.grey[600]),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${task.startTime} – ${task.endTime}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: isDark ? Colors.grey[400] : Colors.grey[600],
-                          ),
-                        ),
-                        if (task.subject != null) ...[
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: AppTheme.primaryIndigo.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                task.subject!,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isDark
-                                      ? const Color(0xFFA5B4FC)
-                                      : AppTheme.primaryIndigo,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    if (task.priority != 'Normal') ...[
+                      const SizedBox(width: AstryxSpacing.sm),
+                      AstryxBadge(
+                        label: task.priority,
+                        tone: _priorityTone(),
+                        isCompact: true,
+                      ),
+                    ],
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              // Focus mode button
-              if (onFocus != null && !task.isCompleted)
-                IconButton(
-                  onPressed: onFocus,
-                  icon: const Icon(Icons.timer_rounded, size: 20),
-                  color: AppTheme.primaryIndigo,
-                  tooltip: 'Focus Mode',
+                const SizedBox(height: AstryxSpacing.s6),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.access_time_rounded,
+                      size: 13.5,
+                      color: ax.iconSecondary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${task.startTime} – ${task.endTime}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: ax.textSecondary,
+                      ),
+                    ),
+                    if (task.subject != null) ...[
+                      const SizedBox(width: AstryxSpacing.sm),
+                      Flexible(
+                        child: AstryxBadge(
+                          label: task.subject!,
+                          tone: AstryxTone.accent,
+                          isCompact: true,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              // Status icon or action button
-              if (task.isUpcoming && onStart != null)
-                IconButton(
-                  onPressed: onStart,
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  color: AppTheme.studyBlue,
-                  tooltip: 'Start Now',
-                )
-              else if (task.isRunning && onComplete != null)
-                IconButton(
-                  onPressed: onComplete,
-                  icon: const Icon(Icons.check_rounded),
-                  color: AppTheme.successGreen,
-                  tooltip: 'Mark Complete',
-                )
-              else
-                Icon(_statusIcon(), color: _statusColor(context), size: 24),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: AstryxSpacing.xs),
+          // Focus mode trigger
+          if (onFocus != null && !task.isCompleted)
+            IconButton(
+              onPressed: onFocus,
+              icon: const Icon(Icons.timer_rounded, size: 20),
+              color: ax.accent,
+              tooltip: 'Focus Mode',
+              visualDensity: VisualDensity.compact,
+            ),
+          // Primary task action or status glyph
+          if (task.isUpcoming && onStart != null)
+            IconButton(
+              onPressed: onStart,
+              icon: const Icon(Icons.play_arrow_rounded),
+              color: ax.tone(AstryxTone.info).solid,
+              tooltip: 'Start Now',
+              visualDensity: VisualDensity.compact,
+            )
+          else if (task.isRunning && onComplete != null)
+            IconButton(
+              onPressed: onComplete,
+              icon: const Icon(Icons.check_rounded),
+              color: ax.tone(AstryxTone.success).solid,
+              tooltip: 'Mark Complete',
+              visualDensity: VisualDensity.compact,
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Icon(
+                _statusIcon(),
+                color: statusColors.solid,
+                size: 22,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -250,26 +251,26 @@ class ExpenseCard extends StatelessWidget {
     }
   }
 
-  Color _categoryColor() {
+  AstryxTone _categoryTone() {
     switch (expense.category) {
       case 'Food':
-        return Colors.orange;
+        return AstryxTone.orange;
       case 'Travel':
-        return Colors.blue;
+        return AstryxTone.blue;
       case 'College':
       case 'Education':
       case 'Books / Supplies':
-        return AppTheme.primaryIndigo;
+        return AstryxTone.purple;
       case 'Recharge / Internet':
-        return Colors.teal;
+        return AstryxTone.teal;
       case 'Shopping':
-        return Colors.pink;
+        return AstryxTone.pink;
       case 'Entertainment':
-        return Colors.purple;
+        return AstryxTone.cyan;
       case 'Health':
-        return AppTheme.dangerRed;
+        return AstryxTone.red;
       default:
-        return Colors.grey;
+        return AstryxTone.neutral;
     }
   }
 
@@ -298,97 +299,100 @@ class ExpenseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ax = AstryxThemeData.of(context);
+    final catColors = ax.tone(_categoryTone());
+    final errColors = ax.tone(AstryxTone.error);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: _categoryColor().withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(_categoryIcon(), color: _categoryColor(), size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      expense.category,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (expense.note != null && expense.note!.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        expense.note!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    const SizedBox(height: 2),
-                    Text(
-                      _formattedDateAndTime(),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey[400] : Colors.grey[500],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '$currencySymbol${expense.amount.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.dangerRed,
-                    ),
+    return AstryxCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.xs,
+      ),
+      padding: const EdgeInsets.all(AstryxSpacing.md + 2),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: catColors.muted,
+              borderRadius: BorderRadius.circular(AstryxRadius.element),
+              border: Border.all(color: catColors.border, width: 1.0),
+            ),
+            child: Icon(_categoryIcon(), color: catColors.icon, size: 20),
+          ),
+          const SizedBox(width: AstryxSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  expense.category,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: ax.textPrimary,
                   ),
-                  if (expense.paymentMethod != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      expense.paymentMethod!,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey[500] : Colors.grey[500],
-                      ),
+                ),
+                if (expense.note != null && expense.note!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    expense.note!,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: ax.textSecondary,
                     ),
-                  ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
+                const SizedBox(height: 2),
+                Text(
+                  _formattedDateAndTime(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: ax.textSecondary.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '$currencySymbol${expense.amount.toStringAsFixed(2)}',
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  color: errColors.solid,
+                ),
               ),
-              if (onDelete != null) ...[
-                const SizedBox(width: 4),
-                IconButton(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                  color: Colors.grey[500],
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              if (expense.paymentMethod != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  expense.paymentMethod!,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: ax.textSecondary,
+                  ),
                 ),
               ],
             ],
           ),
-        ),
+          if (onDelete != null) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: onDelete,
+              icon: const Icon(Icons.delete_outline_rounded, size: 19),
+              color: ax.iconSecondary,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -416,65 +420,68 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = color ?? AppTheme.primaryIndigo;
+    final ax = AstryxThemeData.of(context);
+    final cardColor = color ?? ax.accent;
 
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: cardColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: cardColor, size: 22),
+    return AstryxCard(
+      margin: const EdgeInsets.all(AstryxSpacing.xs),
+      padding: const EdgeInsets.all(AstryxSpacing.base),
+      elevation: AstryxElevation.low,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: cardColor.withValues(alpha: ax.isDark ? 0.18 : 0.12),
+              borderRadius: BorderRadius.circular(AstryxRadius.element),
+              border: Border.all(
+                color: cardColor.withValues(alpha: 0.25),
+                width: 1.0,
               ),
-              const SizedBox(height: 12),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.grey[400]
-                      : Colors.grey[600],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  subtitle!,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: cardColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ],
+            ),
+            child: Icon(icon, color: cardColor, size: 20),
           ),
-        ),
+          const SizedBox(height: AstryxSpacing.md),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: ax.textPrimary,
+              letterSpacing: -0.5,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: ax.textSecondary,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              subtitle!,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: cardColor,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -498,30 +505,35 @@ class ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+    final ax = AstryxThemeData.of(context);
+
+    return AstryxCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.sm,
+      ),
+      padding: const EdgeInsets.all(AstryxSpacing.base),
+      elevation: AstryxElevation.low,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  color: ax.textPrimary,
                 ),
-                if (trailing != null) trailing!,
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(height: height, child: chart),
-          ],
-        ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          ),
+          const SizedBox(height: AstryxSpacing.base),
+          SizedBox(height: height, child: chart),
+        ],
       ),
     );
   }
@@ -549,70 +561,16 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final buttonColor = color ?? AppTheme.primaryIndigo;
-
-    if (isOutlined) {
-      return OutlinedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: OutlinedButton.styleFrom(
-          foregroundColor: buttonColor,
-          side: BorderSide(color: buttonColor),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        child: _buildContent(buttonColor),
-      );
-    }
-
-    return ElevatedButton(
-      onPressed: isLoading ? null : onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: buttonColor,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      child: _buildContent(Colors.white),
-    );
-  }
-
-  Widget _buildContent(Color contentColor) {
-    if (isLoading) {
-      return SizedBox(
-        height: 20,
-        width: 20,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: contentColor,
-        ),
-      );
-    }
-
-    if (icon != null) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Text(
-      label,
-      style: const TextStyle(fontWeight: FontWeight.w600),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    return AstryxButton(
+      label: label,
+      onPressed: onPressed,
+      icon: icon,
+      isLoading: isLoading,
+      customColor: color,
+      variant: isOutlined
+          ? AstryxButtonVariant.secondary
+          : AstryxButtonVariant.primary,
+      size: AstryxButtonSize.md,
     );
   }
 }
@@ -637,36 +595,55 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ax = AstryxThemeData.of(context);
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 64, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AstryxSpacing.xl,
+          vertical: AstryxSpacing.xxl,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: ax.neutralFill,
+                  borderRadius: BorderRadius.circular(AstryxRadius.container),
+                  border: Border.all(color: ax.border, width: 1.0),
+                ),
+                child: Icon(icon, size: 32, color: ax.iconSecondary),
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[500],
+              const SizedBox(height: AstryxSpacing.base),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: ax.textPrimary,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            if (buttonLabel != null && onAction != null) ...[
-              const SizedBox(height: 24),
-              PrimaryButton(label: buttonLabel!, onPressed: onAction),
+              const SizedBox(height: AstryxSpacing.xs + 2),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: ax.textSecondary,
+                  height: 1.4,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              if (buttonLabel != null && onAction != null) ...[
+                const SizedBox(height: AstryxSpacing.lg),
+                PrimaryButton(label: buttonLabel!, onPressed: onAction),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -691,16 +668,20 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ax = AstryxThemeData.of(context);
+
     return Padding(
-      padding: padding ?? const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      padding: padding ?? const EdgeInsets.fromLTRB(16, 22, 16, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 18,
+            style: TextStyle(
+              fontSize: 17,
               fontWeight: FontWeight.w700,
+              color: ax.textPrimary,
+              letterSpacing: -0.2,
             ),
           ),
           if (actionLabel != null)
@@ -709,9 +690,9 @@ class SectionHeader extends StatelessWidget {
               child: Text(
                 actionLabel!,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.primaryIndigo,
+                  color: ax.accent,
                 ),
               ),
             ),
@@ -743,61 +724,40 @@ class PermissionBanner extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppTheme.warningOrange.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-            color: AppTheme.warningOrange.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (showNotificationWarning) ...[
-            Row(
-              children: [
-                Icon(Icons.notifications_off_rounded,
-                    color: AppTheme.warningOrange, size: 18),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Notifications are disabled. You won\'t receive task reminders.',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
-                TextButton(
-                  onPressed: onFixNotification,
-                  child: const Text('Enable',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                ),
-              ],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (showNotificationWarning)
+          AstryxBanner(
+            tone: AstryxTone.warning,
+            icon: Icons.notifications_off_rounded,
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            title: 'Notifications Disabled',
+            description: 'You won\'t receive scheduled task reminders.',
+            action: TextButton(
+              onPressed: onFixNotification,
+              child: const Text(
+                'Enable',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
-          ],
-          if (showExactAlarmWarning) ...[
-            if (showNotificationWarning) const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(Icons.alarm_off_rounded,
-                    color: AppTheme.warningOrange, size: 18),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    'Exact alarms not allowed. Reminders may be slightly delayed.',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
-                TextButton(
-                  onPressed: onFixAlarm,
-                  child: const Text('Fix',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                ),
-              ],
+          ),
+        if (showExactAlarmWarning)
+          AstryxBanner(
+            tone: AstryxTone.warning,
+            icon: Icons.alarm_off_rounded,
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            title: 'Exact Alarms Disabled',
+            description: 'Reminders may be delayed by OS battery optimization.',
+            action: TextButton(
+              onPressed: onFixAlarm,
+              child: const Text(
+                'Fix',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -820,64 +780,49 @@ class BudgetProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ax = AstryxThemeData.of(context);
     final percentage = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
     final isOver = spent > limit;
-    final color = isOver
-        ? AppTheme.dangerRed
+    final tone = isOver
+        ? AstryxTone.error
         : percentage > 0.8
-            ? AppTheme.warningOrange
-            : AppTheme.successGreen;
+            ? AstryxTone.warning
+            : AstryxTone.success;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '$currencySymbol${spent.toStringAsFixed(0)} / $currencySymbol${limit.toStringAsFixed(0)}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: percentage,
-                backgroundColor: color.withValues(alpha: 0.15),
-                valueColor: AlwaysStoppedAnimation(color),
-                minHeight: 6,
+    return AstryxCard(
+      margin: const EdgeInsets.symmetric(
+        horizontal: AstryxSpacing.base,
+        vertical: AstryxSpacing.xs + 2,
+      ),
+      padding: const EdgeInsets.all(AstryxSpacing.base),
+      elevation: AstryxElevation.low,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AstryxProgressBar(
+            value: percentage,
+            label: label,
+            valueLabel:
+                '$currencySymbol${spent.toStringAsFixed(0)} / $currencySymbol${limit.toStringAsFixed(0)}',
+            tone: tone,
+            height: 7,
+            marks: const [
+              AstryxProgressMark(
+                position: 0.8,
+                tooltip: '80% budget warning threshold',
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              isOver
-                  ? 'Over budget by $currencySymbol${(spent - limit).toStringAsFixed(0)}'
-                  : '${(percentage * 100).toStringAsFixed(0)}% used — $currencySymbol${(limit - spent).toStringAsFixed(0)} remaining',
-              style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: AstryxSpacing.s6),
+          Text(
+            isOver
+                ? 'Over budget by $currencySymbol${(spent - limit).toStringAsFixed(0)}'
+                : '${(percentage * 100).toStringAsFixed(0)}% used — $currencySymbol${(limit - spent).toStringAsFixed(0)} remaining',
+            style: TextStyle(fontSize: 11.5, color: ax.textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }
@@ -897,41 +842,19 @@ class AnimatedStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, icon) = switch (status) {
-      'Completed' => (AppTheme.successGreen, Icons.check_circle_rounded),
-      'Running' => (AppTheme.studyBlue, Icons.play_circle_rounded),
-      'Missed' => (AppTheme.dangerRed, Icons.cancel_rounded),
-      'Skipped' => (Colors.grey, Icons.skip_next_rounded),
-      _ => (AppTheme.primaryIndigo, Icons.schedule_rounded),
+    final (tone, icon) = switch (status) {
+      'Completed' => (AstryxTone.success, Icons.check_circle_rounded),
+      'Running' => (AstryxTone.info, Icons.play_circle_rounded),
+      'Missed' => (AstryxTone.error, Icons.cancel_rounded),
+      'Skipped' => (AstryxTone.neutral, Icons.skip_next_rounded),
+      _ => (AstryxTone.accent, Icons.schedule_rounded),
     };
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 8 : 10,
-        vertical: isCompact ? 3 : 5,
-      ),
-      decoration: BoxDecoration(
-        color: color.withAlpha(25),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withAlpha(80), width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: isCompact ? 12 : 14, color: color),
-          const SizedBox(width: 4),
-          Text(
-            status,
-            style: TextStyle(
-              fontSize: isCompact ? 10 : 12,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
+    return AstryxBadge(
+      label: status,
+      tone: tone,
+      icon: icon,
+      isCompact: isCompact,
     );
   }
 }
@@ -982,7 +905,8 @@ class _ScrollingButtonLabelState extends State<ScrollingButtonLabel> {
         continue;
       }
 
-      final scrollDuration = Duration(milliseconds: (maxScroll * 45).clamp(800, 3000).toInt());
+      final scrollDuration =
+          Duration(milliseconds: (maxScroll * 45).clamp(800, 3000).toInt());
       try {
         if (!_scrollController.hasClients || _isDisposed || !mounted) break;
         await _scrollController.animateTo(
@@ -1040,4 +964,3 @@ class _ScrollingButtonLabelState extends State<ScrollingButtonLabel> {
     );
   }
 }
-
