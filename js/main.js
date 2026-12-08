@@ -6,6 +6,8 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
+  initAstryxPalette();
+  initMiniPreviewSegments();
   initNavigation();
   initFooterAndRoadmap();
   loadReleases();
@@ -46,6 +48,56 @@ function setTheme(theme) {
     themeToggleBtn.setAttribute('title', `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
     themeToggleBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
   }
+}
+
+/**
+ * Astryx Multi-Theme Preset Switcher
+ */
+const ASTRYX_PRESETS = ['indigo', 'neutral', 'matcha', 'stone', 'butter'];
+
+function initAstryxPalette() {
+  const stored = localStorage.getItem('flowra_astryx_preset');
+  const initialPreset = ASTRYX_PRESETS.includes(stored) ? stored : 'indigo';
+  setAstryxPreset(initialPreset);
+
+  document.querySelectorAll('[data-preset-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = btn.getAttribute('data-preset-btn');
+      if (ASTRYX_PRESETS.includes(preset)) {
+        setAstryxPreset(preset);
+      }
+    });
+  });
+}
+
+function setAstryxPreset(preset) {
+  document.documentElement.setAttribute('data-astryx-preset', preset);
+  localStorage.setItem('flowra_astryx_preset', preset);
+
+  document.querySelectorAll('[data-preset-btn]').forEach((btn) => {
+    const isActive = btn.getAttribute('data-preset-btn') === preset;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+}
+
+/**
+ * Interactive Showcase Mini Segmented Controls
+ */
+function initMiniPreviewSegments() {
+  document.querySelectorAll('.ax-mini-segments').forEach((group) => {
+    const segs = group.querySelectorAll('.ax-mini-seg');
+    segs.forEach((seg) => {
+      seg.addEventListener('click', () => {
+        segs.forEach((s) => {
+          s.classList.remove('active');
+          s.style.background = 'transparent';
+        });
+        seg.classList.add('active');
+        seg.style.background = '';
+      });
+    });
+  });
 }
 
 /**
@@ -121,14 +173,16 @@ async function loadReleases() {
         version: "1.2.0",
         buildNumber: 3,
         releaseDate: "2026-11-02",
-        title: "Flowra v1.2.0 — Study Lock Overhaul, Self-Discipline Mode & Vexora Technology Edition",
+        title: "Flowra v1.2.0 — Astryx UI Design System, Study Lock Overhaul & Vexora Technology Edition",
         apkFileName: "Flowra-v1.2.0.apk",
-        fileSizeMb: 62.5,
-        sha256: "84a6ffedfcf69b6b05a084a1c8595a521d1a6b116da2712e39596823b296a422",
+        fileSizeMb: 61.8,
+        sha256: "e22af5d0093ef2d98014c80f13c131883674c8e558962cde028f4e9061cc1597",
         downloadUrl: "Flowra-v1.2.0.apk",
         githubReleaseUrl: "https://github.com/Itzjay169/Flowra",
         changes: {
           Added: [
+            "Meta Astryx Design System Integration: Upgraded every screen with Astryx Cards, Badges, Banners, Segmented Controls, Status Dots, Progress Bars, and Figma-bezel dark elevation rims.",
+            "5 Switchable Astryx Theme Palettes: Choose between Flowra Indigo (Default), Astryx Neutral, Astryx Matcha, Astryx Stone, and Astryx Butter directly inside Settings.",
             "Study Lock Self-Discipline Fallback Mode: When Android 13+ restricted settings prevent Usage Access or Accessibility permissions on sideloaded APKs, Flowra offers an instant Focus Timer / Self-Discipline mode so focus sessions work seamlessly without crashing or blocking.",
             "Restricted Settings Step-by-Step Guidance: Honest, device-aware guidance with a direct 'Open Flowra App Info' button guiding users to grant permissions safely if they choose.",
             "Auto-Recheck Permissions on App Resume: Instantly refreshes permission statuses when you return from Android Settings via WidgetsBindingObserver.",
@@ -148,7 +202,7 @@ async function loadReleases() {
             "Android 13+ sideloaded APK permission handling and restricted-settings diagnostic health checks.",
             "Safe error handling and cancellation checks for animation controllers in timetable widgets.",
             "Form submission timeout protection with 12s AbortController and _captcha: 'false' optimization.",
-            "Resolved all static analysis warnings, lints, and test suites (52/52 tests passing)."
+            "Resolved all static analysis warnings, lints, and test suites (61/61 tests passing)."
           ],
           Removed: [
             "Deprecated modernization scripts and legacy workflow definitions."
@@ -188,7 +242,7 @@ function updateHeroSection(latest) {
     heroVersionLabel.textContent = `Download v${latest.version}`;
   }
   if (heroSizeLabel && latest) {
-    heroSizeLabel.textContent = `${latest.fileSizeMb || '61.9'} MB`;
+    heroSizeLabel.textContent = `${latest.fileSizeMb || '61.8'} MB`;
   }
   if (heroDateLabel && latest) {
     heroDateLabel.textContent = `Released on ${latest.releaseDate}`;
@@ -277,7 +331,7 @@ function renderVersions(releases) {
             </div>
             <div class="spec-item">
               <span>Size:</span>
-              <strong>${rel.fileSizeMb || '61.9'} MB</strong>
+              <strong>${rel.fileSizeMb || '61.8'} MB</strong>
             </div>
           </div>
           ${sha ? `
